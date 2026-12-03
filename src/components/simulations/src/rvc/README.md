@@ -17,6 +17,7 @@ The demo is built on top of the shared `robot_config` and
 | --- | --- | --- |
 | Humble | 22.04 (Jammy) | Fortress (7.x) |
 | Jazzy | 24.04 (Noble) | Harmonic (8.x) |
+| Lyrical | 26.04 (Resolute) | Jetty (10.x) |
 
 ## Installation
 
@@ -28,6 +29,9 @@ sudo apt update && sudo apt install ros-humble-rvc-simulation
 
 # Jazzy
 sudo apt update && sudo apt install ros-jazzy-rvc-simulation
+
+# Lyrical
+sudo apt update && sudo apt install ros-lyrical-rvc-simulation
 ```
 
 ## Launch

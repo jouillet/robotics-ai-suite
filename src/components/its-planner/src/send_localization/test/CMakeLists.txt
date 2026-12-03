@@ -19,7 +19,7 @@ target_link_libraries(test_send_localization
 )
 
 # Apply the same compile definitions to tests
-if(ROS_DISTRO STREQUAL "jazzy")
+if(ROS_DISTRO STREQUAL "jazzy" OR ROS_DISTRO STREQUAL "lyrical")
     target_compile_definitions(test_send_localization PRIVATE ROS2_JAZZY)
 elseif(ROS_DISTRO STREQUAL "humble")
     target_compile_definitions(test_send_localization PRIVATE ROS2_HUMBLE)

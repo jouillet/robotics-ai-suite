@@ -1,3 +1,9 @@
+ros-jazzy-openvino-yolov8-msgs (2.3-3) noble; urgency=low
+
+  * Add Ubuntu 26.04 (Resolute) / ROS 2 Lyrical build and packaging support.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 10 Nov 2026 13:00:00 -0700
+
 ros-jazzy-openvino-yolov8-msgs (2.3-2) noble; urgency=low
 
   * Migrate Debian packaging metadata to CMake/CPACK; remove legacy debian

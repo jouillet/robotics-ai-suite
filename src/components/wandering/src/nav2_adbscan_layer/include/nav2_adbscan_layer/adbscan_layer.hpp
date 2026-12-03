@@ -90,6 +90,7 @@ private:
   // Parameters.
   std::string obstacle_topic_;
   std::string default_obstacle_frame_;
+  std::string fallback_fixed_frame_{"odom"};
   double time_to_live_{0.5};
   double footprint_padding_{0.05};
   double min_mark_radius_{0.04};

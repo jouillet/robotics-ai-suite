@@ -19,11 +19,12 @@ set(ROS_DISTRO $ENV{ROS_DISTRO})
 message(STATUS "Building for ROS ${ROS_DISTRO}")
 
 # Validate supported ROS distributions
-if(NOT ROS_DISTRO STREQUAL "humble" AND NOT ROS_DISTRO STREQUAL "jazzy")
-  message(WARNING "Unsupported ROS distribution: ${ROS_DISTRO}. Supported: humble, jazzy")
+if(NOT ROS_DISTRO STREQUAL "humble" AND NOT ROS_DISTRO STREQUAL "jazzy" AND NOT ROS_DISTRO STREQUAL "lyrical")
+  message(WARNING "Unsupported ROS distribution: ${ROS_DISTRO}. Supported: humble, jazzy, lyrical")
 endif()
 
 find_package(ament_cmake REQUIRED)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 find_package(ament_lint_auto REQUIRED)
 find_package(ament_cmake_python REQUIRED)
 find_package(rclcpp REQUIRED)
@@ -33,8 +34,8 @@ find_package(geometry_msgs REQUIRED)
 find_package(visualization_msgs REQUIRED)
 find_package(univloc_msgs REQUIRED)
 
-# ROS Jazzy specific packages
-if(ROS_DISTRO STREQUAL "jazzy")
+# ROS Jazzy and Lyrical specific packages
+if(ROS_DISTRO STREQUAL "jazzy" OR ROS_DISTRO STREQUAL "lyrical")
   find_package(ament_index_cpp REQUIRED)
 endif()
 
@@ -43,8 +44,10 @@ if(NOT USE_PREBUILT_DEPS)
 endif()
 
 # ----- Build the library -----
+# Keep the library static on every distro; Lyrical's ament_cmake_ros_core
+# otherwise defaults BUILD_SHARED_LIBS to ON.
 add_library(
-  univloc_slam
+  univloc_slam STATIC
   ${CMAKE_CURRENT_SOURCE_DIR}/type.h
   ${CMAKE_CURRENT_SOURCE_DIR}/config.cc
   ${CMAKE_CURRENT_SOURCE_DIR}/tracking_module.h
@@ -132,7 +135,7 @@ endif()
 
 if(NOT USE_PREBUILT_DEPS)
   # Set dependencies based on ROS distribution
-  if(ROS_DISTRO STREQUAL "jazzy")
+  if(ROS_DISTRO STREQUAL "jazzy" OR ROS_DISTRO STREQUAL "lyrical")
     set(dependencies rclcpp cv_bridge ament_index_cpp univloc_dependencies)
   else()
     # ROS Humble
@@ -143,9 +146,9 @@ else()
   target_compile_definitions(${PROJECT_NAME} PUBLIC G2O_USE_VENDORED_CERES)
 
   # Set dependencies based on ROS distribution
-  if(ROS_DISTRO STREQUAL "jazzy")
+  if(ROS_DISTRO STREQUAL "jazzy" OR ROS_DISTRO STREQUAL "lyrical")
     set(dependencies rclcpp cv_bridge ament_index_cpp DBoW2 univloc_msgs sensor_msgs geometry_msgs visualization_msgs)
-    # Use standard g2o for Jazzy
+    # Use standard g2o for Jazzy and Lyrical
     find_package(g2o REQUIRED)
     target_link_libraries(${PROJECT_NAME} 
                           g2o::core
@@ -164,6 +167,9 @@ else()
 endif()
 
 ament_target_dependencies(univloc_slam ${dependencies})
+# univloc_slam logs through spdlog; propagate it (and fmt) to consumers so
+# static links resolve them after the archive with --as-needed.
+target_link_libraries(univloc_slam spdlog::spdlog)
 
 # ----- Append subdirectory -----
 set(OPENVSLAM_INCLUDE_INSTALL_DIR include/openvslam)
@@ -199,8 +205,8 @@ install(
   DESTINATION ${OPENVSLAM_INCLUDE_INSTALL_DIR})
 
 ament_export_include_directories(include ${OPENVSLAM_INCLUDE_INSTALL_DIR} ${OPENVSLAM_INCLUDE_INSTALL_DIR}/fast_mapping)
-ament_export_dependencies(Threads rclcpp cv_bridge DBoW2 univloc_msgs sensor_msgs geometry_msgs visualization_msgs)
-if(ROS_DISTRO STREQUAL "jazzy")
+ament_export_dependencies(Threads spdlog rclcpp cv_bridge DBoW2 univloc_msgs sensor_msgs geometry_msgs visualization_msgs)
+if(ROS_DISTRO STREQUAL "jazzy" OR ROS_DISTRO STREQUAL "lyrical")
   ament_export_dependencies(g2o ament_index_cpp)
 else()
   ament_export_dependencies(g2o)
@@ -208,7 +214,6 @@ endif()
 ament_export_targets(${PROJECT_NAME} HAS_LIBRARY_TARGET)
 ament_package()
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 configure_ros_debian_package_with_metadata(
   PACKAGE_NAME "ros-${ROS_DISTRO}-univloc-slam"
   DESCRIPTION "Core SLAM library for Intel Collaborative SLAM"

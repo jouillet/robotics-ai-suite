@@ -17,7 +17,6 @@ path = [
 SPDX-FileCopyrightText = "2025 Intel Corporation"
 SPDX-License-Identifier = "Apache-2.0"
 
-
 [[annotations]]
 path = [
     "src/yolo/src/toml.hpp"

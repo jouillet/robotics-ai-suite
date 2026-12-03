@@ -46,10 +46,10 @@ if(USE_GPU_LEVEL_ZERO)
 endif()
 
 # Set USE_PREBUILT_DEPS based on ROS distribution
-if(ROS_DISTRO STREQUAL "humble" OR ROS_DISTRO STREQUAL "jazzy")
+if(ROS_DISTRO STREQUAL "humble" OR ROS_DISTRO STREQUAL "jazzy" OR ROS_DISTRO STREQUAL "lyrical")
   option(USE_PREBUILT_DEPS "Use prebuilt 3rd party dependencies" ON)
 else()
-  message(FATAL_ERROR "Unknown ROS distribution: ${ROS_DISTRO}. Only 'humble' and 'jazzy' are supported.")
+  message(FATAL_ERROR "Unknown ROS distribution: ${ROS_DISTRO}. Only 'humble', 'jazzy' and 'lyrical' are supported.")
 endif()
 
 message(STATUS "USE_PREBUILT_DEPS: ${USE_PREBUILT_DEPS}")

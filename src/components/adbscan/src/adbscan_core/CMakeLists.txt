@@ -51,6 +51,8 @@ configure_ros_debian_package_with_metadata(
     "build-essential"
     "cmake"
     "ninja-build"
+    "g++"
+    "gfortran"
     "ros-${ROS_DISTRO}-ament-cmake"
     "ros-${ROS_DISTRO}-ament-cmake-gtest"
     "intel-oneapi-dpcpp-cpp-2026.1"

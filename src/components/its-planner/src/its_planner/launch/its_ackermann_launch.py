@@ -33,10 +33,10 @@ def generate_launch_description():
     ros_distro = get_ros_distro()
 
     # File selection based on distribution
-    if ros_distro == 'humble':
-        params_file = os.path.join(its_planner_dir, 'nav2_params_dubins_humble.yaml')
-        bt_xml_file = os.path.join(its_planner_dir, 'navigate_w_recovery_humble.xml')
-    else:  # jazzy or newer distributions
+    if ros_distro in ('humble', 'jazzy', 'lyrical'):
+        params_file = os.path.join(its_planner_dir, f'nav2_params_dubins_{ros_distro}.yaml')
+        bt_xml_file = os.path.join(its_planner_dir, f'navigate_w_recovery_{ros_distro}.xml')
+    else:  # newer distributions
         params_file = os.path.join(its_planner_dir, 'nav2_params_dubins_jazzy.yaml')
         bt_xml_file = os.path.join(its_planner_dir, 'navigate_w_recovery_jazzy.xml')
 

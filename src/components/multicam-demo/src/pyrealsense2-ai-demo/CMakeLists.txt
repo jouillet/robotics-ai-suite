@@ -29,7 +29,7 @@ install(DIRECTORY src/pyrealsense2_ai_demo DESTINATION "${share_dir}/src"
   PATTERN "__pycache__" EXCLUDE
   PATTERN "*.pyc" EXCLUDE
 )
-install(FILES pyproject.toml requirements.txt DESTINATION "${share_dir}")
+install(FILES pyproject.toml DESTINATION "${share_dir}")
 
 set(maintainer_scripts "")
 foreach(script IN ITEMS postinst prerm postrm)

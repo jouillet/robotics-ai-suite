@@ -1,0 +1,27 @@
+ros-lyrical-rvc (1.0.0-3) resolute; urgency=medium
+
+  * Add Ubuntu 26.04 (Resolute) / ROS 2 Lyrical build and packaging support.
+  * Reference ConveyorBeltPlugin by its unversioned plugin name.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 10 Nov 2026 13:00:00 -0700
+
+ros-lyrical-rvc (1.0.0-2) resolute; urgency=medium
+
+  * Set CMAKE_INSTALL_PREFIX to /opt/ros/<distro> during Debian packaging so
+    rvc.dsv resolves CYCLONEDDS_URI to the installed ROS prefix.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 03 Nov 2026 00:00:00 +0000
+
+ros-lyrical-rvc (1.0.0-1) resolute; urgency=medium
+
+  * Migrate Debian packaging metadata to CMake/CPACK; remove legacy debian
+    control/rules flow.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Thu, 01 Oct 2026 00:00:00 +0000
+
+ros-lyrical-rvc (1.0.0) resolute; urgency=medium
+
+  * Initial release of the RVC application package: single UR5 arm
+    continuously transferring cubes between two conveyor belts.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 02 Jun 2026 00:00:00 +0000

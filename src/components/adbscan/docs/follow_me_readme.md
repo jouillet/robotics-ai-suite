@@ -12,7 +12,7 @@ starts tracking on its own; gesture and speech recognition are not required.
 
 ## Gazebo
 
-Build and source the workspace with ROS 2 Humble or Jazzy and the Gazebo
+Build and source the workspace with ROS 2 Humble, Jazzy, or Lyrical and the Gazebo
 dependencies installed:
 
 ```bash

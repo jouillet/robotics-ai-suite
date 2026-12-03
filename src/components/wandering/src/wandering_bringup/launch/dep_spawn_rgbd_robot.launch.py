@@ -54,8 +54,14 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
-            AppendEnvironmentVariable("GZ_SIM_RESOURCE_PATH", models_dir),
-            AppendEnvironmentVariable("GZ_SIM_RESOURCE_PATH", turtlebot3_models_dir),
+            # Prepend so these models win over any pre-existing entries in the
+            # user's GZ_SIM_RESOURCE_PATH: other installed packages may ship a
+            # Gazebo-classic turtlebot3_waffle whose "ray" lidar is rejected by
+            # modern Gazebo, silently leaving /scan without data.
+            AppendEnvironmentVariable("GZ_SIM_RESOURCE_PATH", models_dir, prepend=True),
+            AppendEnvironmentVariable(
+                "GZ_SIM_RESOURCE_PATH", turtlebot3_models_dir, prepend=True
+            ),
             DeclareLaunchArgument("model_file", default_value=default_model_file),
             DeclareLaunchArgument("entity_name", default_value="rgbd_robot"),
             DeclareLaunchArgument("x_pose", default_value="0.0"),

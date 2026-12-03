@@ -14,7 +14,7 @@ Comprehensive documentation on this component is available here: [dev guide](htt
 
 The `wandering` mobile robot application is a Robot Operating System 2 (ROS 2) sample application that autonomously navigates a robot around an environment while avoiding obstacles and updating a real-time occupancy grid map published over ROS topics.
 
-The application core consists of Intel-developed ROS 2 packages: `wandering_app` for frontier exploration, `adbscan_sensor_fusion` for time-synchronized point-cloud fusion, `nav2_adbscan_layer` for costmap obstacle marking, and `wandering_bringup` for system launch orchestration and configuration. To function as a complete autonomous system, it integrates with the `adbscan_ros2` 3D clustering node, Intel® RealSense™ ROS wrapper, SLAM frameworks (RTAB-Map for visual RGB-D mapping or SLAM Toolbox for 2D LiDAR SLAM), the Nav2 navigation stack, and platform-specific robot drivers.
+The application core consists of Intel-developed ROS 2 packages: `wandering_app` for frontier exploration, `adbscan_sensor_fusion` for time-synchronized point-cloud fusion, `nav2_adbscan_layer` for costmap obstacle marking, and `wandering_bringup` for system launch orchestration and configuration. To function as a complete autonomous system, it integrates with the `adbscan_ros2` 3D clustering node, Intel® RealSense™ ROS wrapper, SLAM frameworks (RTAB-Map for visual RGB-D / 3D LiDAR mapping or SLAM Toolbox for 2D LiDAR SLAM), the Nav2 navigation stack, and platform-specific robot drivers (including TurtleBot3 Gazebo simulation, Segway + Velodyne Puck, and the Unitree G1 humanoid via the optional `humanoid_follow_me` stack; see the [Unitree G1 Bringup Guide](src/wandering_bringup/README.md#unitree-g1-humanoid)).
 
 This architecture is illustrated in the diagram below:
 
@@ -80,6 +80,8 @@ The `ci.package_components` list in `robotics-project.json` selects the componen
 
 ```bash
 ROS_DISTRO=jazzy make package
+# or for Ubuntu 26.04 (Resolute):
+ROS_DISTRO=lyrical make package
 ```
 
 You can list all built packages:
@@ -89,11 +91,11 @@ ls -l build/debian-packages/packages/*.deb
 ```
 
 ```text
-ros-jazzy-adbscan-sensor-fusion_0.1.0-1_amd64.deb
-ros-jazzy-nav2-adbscan-layer_0.1.0-1_amd64.deb
-ros-jazzy-wandering-app_2.4.0-1_amd64.deb
-ros-jazzy-wandering-bringup_0.2.0-1_amd64.deb
-ros-jazzy-wandering_2.4.0-1_amd64.deb
+ros-jazzy-adbscan-sensor-fusion_0.1.0-2_amd64.deb
+ros-jazzy-nav2-adbscan-layer_0.1.0-3_amd64.deb
+ros-jazzy-wandering-app_2.4.0-2_amd64.deb
+ros-jazzy-wandering-bringup_0.2.0-4_amd64.deb
+ros-jazzy-wandering_2.4.0-2_amd64.deb
 ```
 
 To clean up all build artifacts:
@@ -105,6 +107,12 @@ make clean
 ### Install
 
 Source the ROS environment corresponding to your operating system:
+
+- **Ubuntu 26.04 (Lyrical)**:
+
+  ```bash
+  source /opt/ros/lyrical/setup.bash
+  ```
 
 - **Ubuntu 24.04 (Jazzy)**:
 
@@ -319,7 +327,7 @@ benchmark-run        Run benchmarks and write repeatable JSON results
 build                Build selected ROS packages with Colcon for local development
 changelog-check      Check changed package versions against Debian changelogs
 check                Run locally reproducible pre-push checks
-check-ci             Run package and Colcon validation for Humble and Jazzy
+check-ci             Run package and Colcon validation for Humble, Jazzy, and Lyrical
 clean                Remove local build, install, log, test, and package artifacts
 coverage             Generate non-gating C++ line and branch coverage reports
 format               Apply local source formatting
@@ -367,6 +375,17 @@ The `wandering_bringup` package provides launch entry points for simulation and 
   ros2 launch wandering_bringup wandering_jackal.launch.py
   ```
 
+- **Unitree G1 Humanoid Hardware (Autonomous Pipeline + Web Dashboard)**:
+  Starts G1 3-DOF waist & planar odometry TF, 360° 3D LiDAR filtering & derived `/scan`, selectable SLAM (`slam_toolbox` or `rtabmap`), Nav2 with `ADBScanLayer`, safety command lease gate (`compute_gate`), optional SSH-supervised on-robot `g1_receiver` (`start_receiver:=true`), `wandering_app`, and the browser operator dashboard on `http://localhost:8765`:
+
+  ```bash
+  ros2 launch wandering_bringup wandering_g1.launch.py \
+    slam_backend:=slam_toolbox \
+    network_interface:=enp3s0 \
+    video_interface:=enp3s0 \
+    start_receiver:=true
+  ```
+
 - **Manual Override Mode (Interactive Nav2 Goals)**:
   Allows manual goal selection through RViz while maintaining autonomous mapping and ADBSCAN costmap protection:
 
@@ -384,7 +403,7 @@ ROS 2 Jazzy with Gazebo Harmonic requires `geometry_msgs/msg/TwistStamped` for r
 **Simulation (Gazebo)**:
 
 - **Humble + Gazebo Classic**: Uses `Twist` (`enable_stamped_cmd_vel: false`)
-- **Jazzy + Gazebo Harmonic**: Uses `TwistStamped` (`enable_stamped_cmd_vel: true`)
+- **Jazzy + Gazebo Harmonic** and **Lyrical + Gazebo Jetty**: Use `TwistStamped` (`enable_stamped_cmd_vel: true`)
 - Simulation launch files select the appropriate configuration automatically based on the active `ROS_DISTRO`
 
 **Physical Hardware**:

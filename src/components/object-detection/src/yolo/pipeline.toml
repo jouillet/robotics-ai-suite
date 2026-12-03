@@ -19,7 +19,7 @@ task = "segmentation" # options: detection, segmentation, pose
 width = 480
 height = 480
 model_size = "s" # options: n, s, m, l, x (refer to Ultralytics docs)
-precision = 0 # available are 0 = INT8, 1=FP16 2=FP32
+half = true # use half precision
 
 
 [pipeline1]

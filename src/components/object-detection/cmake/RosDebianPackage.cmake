@@ -4,6 +4,9 @@
 
 include_guard(GLOBAL)
 
+# OpenVINO release of the ROS 2 OpenVINO toolkit 2026.5.0 packages, the same for every distribution.
+set(OBJECTDETECTION_OPENVINO_VERSION "2026.5.0")
+
 # Resolve the package version suffix from the supported cache/CLI variables.
 function(_objectdetection_resolve_version_suffix output_variable)
   if(DEFINED OBJECTDETECTION_PACKAGE_VERSION_SUFFIX)

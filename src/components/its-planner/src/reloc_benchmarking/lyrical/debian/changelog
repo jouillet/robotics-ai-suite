@@ -1,0 +1,49 @@
+ros-lyrical-its-reloc-benchmarking (2.3-7) resolute; urgency=low
+
+  * Trim unused Debian build dependencies and add APT retries.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Mon, 16 Nov 2026 00:00:00 +0000
+
+ros-lyrical-its-reloc-benchmarking (2.3-6) resolute; urgency=low
+
+  * Remove robotics-sdk-license runtime package dependency.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Fri, 13 Nov 2026 00:00:00 +0000
+
+ros-lyrical-its-reloc-benchmarking (2.3-5) resolute; urgency=low
+
+  * Add Ubuntu 26.04 (Resolute) / ROS 2 Lyrical build and packaging support.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Mon, 09 Nov 2026 00:00:00 +0000
+
+ros-lyrical-its-reloc-benchmarking (2.3-4) resolute; urgency=low
+
+  * Flatten package layout under src/ to match shared CI actions.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Thu, 05 Nov 2026 00:00:00 +0000
+
+ros-lyrical-its-reloc-benchmarking (2.3-3) resolute; urgency=low
+
+  * Migrate Debian packaging metadata to CMake/CPACK; remove legacy debian control/rules flow.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Thu, 02 Oct 2026 00:00:00 +0000
+
+ros-lyrical-its-reloc-benchmarking (2.3-2) UNRELEASED; urgency=low
+
+  * feat: Add multi-distro support for ROS 2 Humble and Jazzy
+    - Add automatic ROS distro detection to install_deb_relocalization_pkgs.sh
+    - Update all README files to support both Humble and Jazzy distributions
+    - Add distro-specific environment variable handling (GAZEBO_MODEL_PATH vs GZ_SIM_RESOURCE_PATH)
+    - Update launch scripts with distro-aware package paths and configurations
+    - Enhance nav2 parameter files with distro-specific settings
+    - Remove hardcoded Humble references throughout documentation
+    - Improve collab_slam script with automatic ROS environment detection
+    - Add support for ROS 2 Humble and Jazzy with respective plugin files
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Thu, 19 Mar 2026 00:00:00 +0000
+
+ros-lyrical-its-reloc-benchmarking (2.3-1) UNRELEASED; urgency=low
+
+  * Add support for ROS Lyrical
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Mon, 1 Sep 2025 00:00:00 +0000

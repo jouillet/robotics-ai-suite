@@ -32,18 +32,19 @@ and limitations under the License.
 
 #include "adbscan_sensor_fusion/pointcloud_filter.hpp"
 #include "laser_geometry/laser_geometry.hpp"
-#include "message_filters/subscriber.h"
-#include "message_filters/sync_policies/approximate_time.h"
-#include "message_filters/synchronizer.h"
+#include "message_filters/subscriber.hpp"
+#include "message_filters/sync_policies/approximate_time.hpp"
+#include "message_filters/synchronizer.hpp"
 #include "pcl/common/common.h"
 #include "pcl/point_cloud.h"
 #include "pcl/point_types.h"
 #include "pcl_conversions/pcl_conversions.h"
 #include "rclcpp/rclcpp.hpp"
+#include "rclcpp/version.h"
 #include "sensor_msgs/msg/laser_scan.hpp"
 #include "sensor_msgs/msg/point_cloud2.hpp"
-#include "tf2_ros/buffer.h"
-#include "tf2_ros/transform_listener.h"
+#include "tf2_ros/buffer.hpp"
+#include "tf2_ros/transform_listener.hpp"
 #include "tf2_sensor_msgs/tf2_sensor_msgs.hpp"
 
 namespace adbscan_sensor_fusion
@@ -73,6 +74,9 @@ public:
     remove_ground_ = declare_parameter<bool>("remove_ground", false);
     ground_distance_threshold_ = declare_parameter<double>("ground_distance_threshold", 0.08);
     ground_max_tilt_degrees_ = declare_parameter<double>("ground_max_tilt_degrees", 12.0);
+    ground_max_z_ =
+      declare_parameter<double>("ground_max_z", std::numeric_limits<double>::infinity());
+    normalize_ground_height_ = declare_parameter<bool>("normalize_ground_height", false);
     voxel_leaf_size_ = declare_parameter<double>("voxel_leaf_size", 0.03);
     use_voxel_filter_ = declare_parameter<bool>("use_voxel_filter", true);
     sync_queue_size_ = declare_parameter<int>("sync_queue_size", 10);
@@ -81,17 +85,34 @@ public:
     fuse_scan_ = declare_parameter<bool>("fuse_scan", true);
     fuse_cloud_ = declare_parameter<bool>("fuse_cloud", true);
 
+    publish_scan_ = declare_parameter<bool>("publish_scan", false);
+    output_scan_topic_ = declare_parameter<std::string>("output_scan_topic", "scan");
+    scan_min_height_ = declare_parameter<double>("scan_min_height", -0.45);
+    scan_max_height_ = declare_parameter<double>("scan_max_height", 0.80);
+    scan_range_min_ = declare_parameter<double>("scan_range_min", 0.35);
+    scan_range_max_ = declare_parameter<double>("scan_range_max", 12.0);
+    scan_angle_increment_ = declare_parameter<double>("scan_angle_increment", 0.008726646259971648);
+    use_current_stamp_ = declare_parameter<bool>("use_current_stamp", false);
+
     tf_buffer_ = std::make_shared<tf2_ros::Buffer>(get_clock());
     tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
 
     pub_ = create_publisher<PointCloud2>(output_topic_, rclcpp::SensorDataQoS());
+    if (publish_scan_) {
+      scan_pub_ = create_publisher<LaserScan>(output_scan_topic_, rclcpp::SensorDataQoS());
+    }
 
     // Select the subscription topology from the fusion flags. When both sensors
     // are fused we time-synchronize them; when only one is enabled we subscribe
     // to that sensor alone so the node still publishes if the other sensor is
     // absent (e.g. a simulated robot with no depth camera and fuse_cloud=false).
     if (fuse_scan_ && fuse_cloud_) {
+#if RCLCPP_VERSION_GTE(29, 0, 0)
+      // message_filters takes rclcpp::QoS since Kilted; rmw_qos_profile_t is gone in Lyrical.
+      const rclcpp::QoS qos = rclcpp::SensorDataQoS();
+#else
       const rmw_qos_profile_t qos = rclcpp::SensorDataQoS().get_rmw_qos_profile();
+#endif
       scan_sub_.subscribe(this, scan_topic_, qos);
       cloud_sub_.subscribe(this, cloud_topic_, qos);
 
@@ -138,11 +159,19 @@ private:
         tf2::durationFromSec(transform_timeout_));
       tf2::doTransform(in, out, tf);
       return true;
-    } catch (const tf2::TransformException & ex) {
-      RCLCPP_WARN_THROTTLE(
-        get_logger(), *get_clock(), 2000, "Failed to transform cloud %s -> %s: %s",
-        in.header.frame_id.c_str(), target_frame_.c_str(), ex.what());
-      return false;
+    } catch (const tf2::TransformException &) {
+      try {
+        auto tf = tf_buffer_->lookupTransform(
+          target_frame_, in.header.frame_id, tf2::TimePointZero,
+          tf2::durationFromSec(transform_timeout_));
+        tf2::doTransform(in, out, tf);
+        return true;
+      } catch (const tf2::TransformException & ex) {
+        RCLCPP_WARN_THROTTLE(
+          get_logger(), *get_clock(), 2000, "Failed to transform cloud %s -> %s: %s",
+          in.header.frame_id.c_str(), target_frame_.c_str(), ex.what());
+        return false;
+      }
     }
   }
 
@@ -179,6 +208,19 @@ private:
 
     // 2) Transform the depth-camera cloud into the target frame and append.
     if (fuse_cloud_ && cloud) {
+      if (cloud->width * cloud->height == 1 && !cloud->data.empty()) {
+        float px = 0.0F;
+        float py = 0.0F;
+        float pz = 0.0F;
+        if (cloud->data.size() >= sizeof(float) * 3) {
+          std::memcpy(&px, cloud->data.data(), sizeof(float));
+          std::memcpy(&py, cloud->data.data() + sizeof(float), sizeof(float));
+          std::memcpy(&pz, cloud->data.data() + sizeof(float) * 2, sizeof(float));
+        }
+        if (px == 0.0F && py == 0.0F && pz == 0.0F) {
+          return;
+        }
+      }
       PointCloud2 tf_cloud;
       if (transformCloud(*cloud, tf_cloud)) {
         pcl::PointCloud<pcl::PointXYZ> pcl_cam;
@@ -203,6 +245,8 @@ private:
     filter_options.remove_ground = remove_ground_;
     filter_options.ground_distance_threshold = ground_distance_threshold_;
     filter_options.ground_max_tilt_degrees = ground_max_tilt_degrees_;
+    filter_options.ground_max_z = ground_max_z_;
+    filter_options.normalize_ground_height = normalize_ground_height_;
     filter_options.use_voxel_filter = use_voxel_filter_;
     filter_options.voxel_leaf_size = voxel_leaf_size_;
     auto filter_result = filterPointCloud(std::move(fused), filter_options);
@@ -234,17 +278,76 @@ private:
     out.header.frame_id = target_frame_;
     // Stamp with the newest available input so downstream latency checks pass.
     rclcpp::Time stamp(0, 0, get_clock()->get_clock_type());
-    if (scan) {
-      stamp = rclcpp::Time(scan->header.stamp);
-    }
-    if (cloud) {
-      const rclcpp::Time cloud_stamp(cloud->header.stamp);
-      if (cloud_stamp > stamp) {
-        stamp = cloud_stamp;
+    if (use_current_stamp_) {
+      stamp = get_clock()->now();
+    } else {
+      if (scan) {
+        stamp = rclcpp::Time(scan->header.stamp);
+      }
+      if (cloud) {
+        const rclcpp::Time cloud_stamp(cloud->header.stamp);
+        if (cloud_stamp > stamp) {
+          stamp = cloud_stamp;
+        }
+      }
+      if (stamp.nanoseconds() == 0) {
+        stamp = get_clock()->now();
       }
     }
     out.header.stamp = stamp;
     pub_->publish(out);
+    if (publish_scan_ && scan_pub_) {
+      publishDerivedScan(output_cloud, stamp);
+    }
+  }
+
+  void publishDerivedScan(
+    const pcl::PointCloud<pcl::PointXYZ> & cloud_in_target, const rclcpp::Time & stamp)
+  {
+    if (
+      !std::isfinite(scan_angle_increment_) || scan_angle_increment_ <= 0.0 ||
+      scan_range_min_ < 0.0 || scan_range_max_ <= scan_range_min_) {
+      return;
+    }
+    constexpr double kPi = 3.14159265358979323846;
+    LaserScan scan_msg;
+    scan_msg.header.stamp = stamp;
+    scan_msg.header.frame_id = target_frame_;
+    scan_msg.angle_min = -static_cast<float>(kPi);
+    scan_msg.angle_max = static_cast<float>(kPi);
+    scan_msg.angle_increment = static_cast<float>(scan_angle_increment_);
+    scan_msg.time_increment = 0.0f;
+    scan_msg.scan_time = 0.1f;
+    scan_msg.range_min = static_cast<float>(scan_range_min_);
+    scan_msg.range_max = static_cast<float>(scan_range_max_);
+
+    const auto num_bins = static_cast<std::size_t>(
+      std::ceil((scan_msg.angle_max - scan_msg.angle_min) / scan_msg.angle_increment));
+    const float clear_range = static_cast<float>(scan_range_max_) - 0.05f;
+    scan_msg.ranges.assign(num_bins, clear_range);
+
+    for (const auto & pt : cloud_in_target.points) {
+      if (!std::isfinite(pt.x) || !std::isfinite(pt.y) || !std::isfinite(pt.z)) {
+        continue;
+      }
+      if (pt.z < scan_min_height_ || pt.z > scan_max_height_) {
+        continue;
+      }
+      const double range = std::hypot(pt.x, pt.y);
+      if (range < scan_range_min_ || range > scan_range_max_) {
+        continue;
+      }
+      const double angle = std::atan2(pt.y, pt.x);
+      if (angle < scan_msg.angle_min || angle > scan_msg.angle_max) {
+        continue;
+      }
+      const auto bin =
+        static_cast<std::size_t>((angle - scan_msg.angle_min) / scan_msg.angle_increment);
+      if (bin < num_bins && static_cast<float>(range) < scan_msg.ranges[bin]) {
+        scan_msg.ranges[bin] = static_cast<float>(range);
+      }
+    }
+    scan_pub_->publish(scan_msg);
   }
 
   // Parameters.
@@ -264,6 +367,8 @@ private:
   bool remove_ground_{false};
   double ground_distance_threshold_{0.08};
   double ground_max_tilt_degrees_{12.0};
+  double ground_max_z_{std::numeric_limits<double>::infinity()};
+  bool normalize_ground_height_{false};
   double voxel_leaf_size_{0.03};
   bool use_voxel_filter_{true};
   int sync_queue_size_{10};
@@ -271,12 +376,21 @@ private:
   double transform_timeout_{0.1};
   bool fuse_scan_{true};
   bool fuse_cloud_{true};
+  bool publish_scan_{false};
+  std::string output_scan_topic_{"scan"};
+  double scan_min_height_{-0.45};
+  double scan_max_height_{0.80};
+  double scan_range_min_{0.35};
+  double scan_range_max_{12.0};
+  double scan_angle_increment_{0.008726646259971648};
+  bool use_current_stamp_{false};
 
   // State.
   laser_geometry::LaserProjection projector_;
   std::shared_ptr<tf2_ros::Buffer> tf_buffer_;
   std::shared_ptr<tf2_ros::TransformListener> tf_listener_;
   rclcpp::Publisher<PointCloud2>::SharedPtr pub_;
+  rclcpp::Publisher<LaserScan>::SharedPtr scan_pub_;
   message_filters::Subscriber<LaserScan> scan_sub_;
   message_filters::Subscriber<PointCloud2> cloud_sub_;
   std::shared_ptr<Synchronizer> sync_;

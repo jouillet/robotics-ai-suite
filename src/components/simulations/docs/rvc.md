@@ -48,7 +48,7 @@ The simulation is composed of the following elements:
 | Component | Role |
 | ----------- | ------ |
 | **Gazebo** | Physics and rendering engine. The `rvc.world` SDF file defines the warehouse environment, lighting, and static geometry. |
-| **ROS 2** | Middleware layer providing topics, services, and actions that connect all software components. Supports both **Humble** (Ubuntu 22.04) and **Jazzy** (Ubuntu 24.04). |
+| **ROS 2** | Middleware layer providing topics, services, and actions that connect all software components. Supports **Humble** (Ubuntu 22.04), **Jazzy** (Ubuntu 24.04), and **Lyrical** (Ubuntu 26.04). |
 | **MoveIt 2** | Motion planning framework used to compute collision-free trajectories for ARM1. Plans are executed via `FollowJointTrajectory` actions. Includes the Python API. |
 | **SMACH** | Python state-machine library that drives ARM1 through a continuous `PICK → PLACE → HOME` loop. Each state is a self-contained class; transitions are triggered by success or failure signals. |
 | **ros_gz bridge** | Bidirectional bridge between Gazebo topics and ROS 2 topics, configured via `params/rvc_bridge.yaml`. |
@@ -93,6 +93,7 @@ have been completed on the target system:
 | -------------- | --------------- | ---------------- |
 | Humble | 22.04 (Jammy) | Fortress (7.x) |
 | Jazzy | 24.04 (Noble) | Harmonic (8.x) |
+| Lyrical | 26.04 (Resolute) | Jetty (10.x) |
 
 ---
 
@@ -117,6 +118,13 @@ sudo apt update
 sudo apt install ros-jazzy-rvc-simulation
 ```
 
+### ROS 2 Lyrical
+
+```bash
+sudo apt update
+sudo apt install ros-lyrical-rvc-simulation
+```
+
 ---
 
 ## Installation — Build from Source
@@ -139,6 +147,9 @@ source /opt/ros/humble/setup.bash
 
 # Jazzy
 source /opt/ros/jazzy/setup.bash
+
+# Lyrical
+source /opt/ros/lyrical/setup.bash
 ```
 
 ### 3. Install system dependencies

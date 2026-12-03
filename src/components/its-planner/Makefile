@@ -17,13 +17,21 @@ PROJECT_DEFINITION ?= $(ROOT_DIR)/robotics-project.json
 # Map ROS_DISTRO to Ubuntu codename
 ifeq ($(ROS_DISTRO),humble)
 	UBUNTU_CODENAME := jammy
+	CONTAINER_PATCHED_NAV2_DEPS := build-nav2-amcl
+	CONTAINER_INSTALL_PATCHED_NAV2_CMD := make install-patched-nav2 ROS_DISTRO=$(ROS_DISTRO) &&
 else ifeq ($(ROS_DISTRO),jazzy)
 	UBUNTU_CODENAME := noble
+	CONTAINER_PATCHED_NAV2_DEPS :=
+	CONTAINER_INSTALL_PATCHED_NAV2_CMD :=
+else ifeq ($(ROS_DISTRO),lyrical)
+	UBUNTU_CODENAME := resolute
+	CONTAINER_PATCHED_NAV2_DEPS :=
+	CONTAINER_INSTALL_PATCHED_NAV2_CMD :=
 else
-	$(error Unsupported ROS_DISTRO: $(ROS_DISTRO). Supported: humble, jazzy)
+	$(error Unsupported ROS_DISTRO: $(ROS_DISTRO). Supported: humble, jazzy, lyrical)
 endif
 
-PACKAGE_COMPONENTS := $(shell PROJECT_DEFINITION="$(PROJECT_DEFINITION)" ROOT_DIR="$(ROOT_DIR)" python3 -c 'import json, os, pathlib, re; project = json.loads(pathlib.Path(os.environ["PROJECT_DEFINITION"]).read_text(encoding="utf-8")); components = project.get("ci", {}).get("package_components", []); root = pathlib.Path(os.environ["ROOT_DIR"]) / "src"; valid = project.get("format_version") == 1 and isinstance(components, list) and components and all(isinstance(component, dict) and isinstance(component.get("path"), str) and re.fullmatch(r"[a-z0-9][a-z0-9_-]*(/[a-z0-9][a-z0-9_-]*)*", component["path"]) and (root / component["path"]).is_dir() and ("ros_package" not in component or isinstance(component["ros_package"], str) and re.fullmatch(r"[a-z0-9][a-z0-9_]*", component["ros_package"])) for component in components); (_ for _ in ()).throw(SystemExit("Invalid package components in project definition")) if not valid else None; print(",".join(component["path"] for component in components))')
+PACKAGE_COMPONENTS := $(shell PROJECT_DEFINITION="$(PROJECT_DEFINITION)" ROOT_DIR="$(ROOT_DIR)" python3 -c 'import json, os, pathlib, re; project = json.loads(pathlib.Path(os.environ["PROJECT_DEFINITION"]).read_text(encoding="utf-8")); components = project.get("ci", {}).get("package_components", []); root = pathlib.Path(os.environ["ROOT_DIR"]) / "src"; valid = project.get("format_version") == 1 and isinstance(components, list) and components and all(isinstance(component, dict) and isinstance(component.get("path"), str) and re.fullmatch(r"[a-z0-9][a-z0-9_-]*", component["path"]) and (root / component["path"]).is_dir() and ("ros_package" not in component or isinstance(component["ros_package"], str) and re.fullmatch(r"[a-z0-9][a-z0-9_]*", component["ros_package"])) for component in components); (_ for _ in ()).throw(SystemExit("Invalid package components in project definition")) if not valid else None; print(",".join(component["path"] for component in components))')
 ROS_PACKAGES := $(shell PROJECT_DEFINITION="$(PROJECT_DEFINITION)" python3 -c 'import json, os, pathlib, re; project = json.loads(pathlib.Path(os.environ["PROJECT_DEFINITION"]).read_text(encoding="utf-8")); components = project.get("ci", {}).get("package_components", []); ros_components = [component for component in components if "ros_package" in component]; valid = project.get("format_version") == 1 and isinstance(components, list) and ros_components and all(isinstance(component, dict) and isinstance(component.get("ros_package"), str) and re.fullmatch(r"[a-z0-9][a-z0-9_]*", component["ros_package"]) for component in ros_components); (_ for _ in ()).throw(SystemExit("Invalid ROS packages in project definition")) if not valid else None; print(" ".join(component["ros_package"] for component in ros_components))')
 
 PACKAGE_OUTPUT_DIR = $(ROOT_DIR)/build/debian-packages/packages
@@ -41,12 +49,12 @@ CONTAINER_BUILD_TOOLING := cmake ninja-build build-essential devscripts equivs d
 
 license-check:
 	@# Help: Perform a REUSE license check using docker container https://hub.docker.com/r/fsfe/reuse
-	docker run --rm --volume ${ROOT_DIR}:/data fsfe/reuse:5.0.2 lint
+	docker run --rm --volume ${ROOT_DIR}:/data:z fsfe/reuse:5.0.2 lint
 
 build-nav2-msgs:
 	@# Help: Build patched ros-<distro>-nav2-msgs .deb from upstream source
 	docker run --rm -t --platform linux/amd64 \
-		-v $(ROOT_DIR):/src \
+		-v $(ROOT_DIR):/src:z \
 		$(CONTAINER_IMAGE) \
 		bash -c "mkdir -p /tmp/build && cd /tmp/build/ && apt update && apt install -y quilt equivs devscripts && \
 			apt source ros-${ROS_DISTRO}-nav2-msgs && \
@@ -65,7 +73,7 @@ build-nav2-msgs:
 build-nav2-amcl: build-nav2-msgs
 	@# Help: Build patched ros-<distro>-nav2-amcl .deb from upstream source
 	docker run --rm -t --platform linux/amd64 \
-		-v $(ROOT_DIR):/src \
+		-v $(ROOT_DIR):/src:z \
 		$(CONTAINER_IMAGE) \
 		bash -c "mkdir -p /tmp/build && cd /tmp/build/ && apt update && apt install -y quilt equivs devscripts && \
 			apt source ros-${ROS_DISTRO}-nav2-amcl && \
@@ -149,11 +157,11 @@ debian-build-deps:
 install-debian-build-deps: debian-build-deps
 	@# Help: Install generated Debian Build-Depends with APT
 	@command -v mk-build-deps >/dev/null && command -v equivs-build >/dev/null && command -v dpkg-checkbuilddeps >/dev/null || { echo "Error: mk-build-deps, equivs-build, and dpkg-checkbuilddeps are required. Install devscripts, equivs, and dpkg-dev." >&2; exit 1; }
-	@apt-get update; \
+	@apt-get -o Acquire::Retries=3 update; \
 	install_status=0; \
 	while IFS= read -r -d '' control_file; do \
 		mk-build-deps --install --remove \
-			--tool 'apt-get --no-install-recommends --no-remove --yes' \
+			--tool 'apt-get -o Acquire::Retries=3 --no-install-recommends --no-remove --yes' \
 			"$$control_file" || install_status=1; \
 	done < <(find $(BUILD_DEPENDS_OUTPUT_DIR) -path '*/debian/control' -print0); \
 	: > $(MISSING_BUILD_DEPENDENCIES_FILE); \
@@ -172,7 +180,7 @@ install-debian-build-deps: debian-build-deps
 container-debian-build-deps:
 	@# Help: Generate Debian Build-Depends in container
 	docker run --rm -t --platform linux/amd64 \
-		-v $(ROOT_DIR):/workspace \
+		-v $(ROOT_DIR):/workspace:z \
 		-w /workspace \
 		-e ROS_DISTRO=$(ROS_DISTRO) \
 		-e DEBIAN_FRONTEND=noninteractive \
@@ -181,10 +189,10 @@ container-debian-build-deps:
 			source /opt/ros/$(ROS_DISTRO)/setup.bash && \
 			make debian-build-deps ROS_DISTRO=$(ROS_DISTRO)"
 
-container-package: build-nav2-amcl
+container-package: $(CONTAINER_PATCHED_NAV2_DEPS)
 	@# Help: Build Debian packages inside ROS container on host
 	docker run --rm -t --platform linux/amd64 \
-		-v $(ROOT_DIR):/workspace \
+		-v $(ROOT_DIR):/workspace:z \
 		-w /workspace \
 		-e ROS_DISTRO=$(ROS_DISTRO) \
 		-e PACKAGE_VERSION_SUFFIX=$(PACKAGE_VERSION_SUFFIX) \
@@ -193,13 +201,13 @@ container-package: build-nav2-amcl
 		bash -c "apt-get update -qq && apt-get install -y --no-install-recommends $(CONTAINER_BUILD_TOOLING) && \
 			source /opt/ros/$(ROS_DISTRO)/setup.bash && \
 			make install-debian-build-deps ROS_DISTRO=$(ROS_DISTRO) && \
-			make install-patched-nav2 ROS_DISTRO=$(ROS_DISTRO) && \
+			$(CONTAINER_INSTALL_PATCHED_NAV2_CMD) \
 			make package ROS_DISTRO=$(ROS_DISTRO) PACKAGE_VERSION_SUFFIX=$(PACKAGE_VERSION_SUFFIX)"
 
-container-test: build-nav2-amcl
+container-test: $(CONTAINER_PATCHED_NAV2_DEPS)
 	@# Help: Build & test with Colcon inside ROS container on host
 	docker run --rm -t --platform linux/amd64 \
-		-v $(ROOT_DIR):/workspace \
+		-v $(ROOT_DIR):/workspace:z \
 		-w /workspace \
 		-e ROS_DISTRO=$(ROS_DISTRO) \
 		-e DEBIAN_FRONTEND=noninteractive \
@@ -207,13 +215,13 @@ container-test: build-nav2-amcl
 		bash -c "apt-get update -qq && apt-get install -y --no-install-recommends $(CONTAINER_BUILD_TOOLING) && \
 			source /opt/ros/$(ROS_DISTRO)/setup.bash && \
 			make install-debian-build-deps ROS_DISTRO=$(ROS_DISTRO) && \
-			make install-patched-nav2 ROS_DISTRO=$(ROS_DISTRO) && \
+			$(CONTAINER_INSTALL_PATCHED_NAV2_CMD) \
 			make test ROS_DISTRO=$(ROS_DISTRO)"
 
 clean:
 	@# Help: Remove local build, install, log, and package artifacts
-	rm -rf $(ROOT_DIR)/build $(ROOT_DIR)/install $(ROOT_DIR)/log $(ROOT_DIR)/output $(ROOT_DIR)/testout *.deb *.buildinfo *.changes 2>/dev/null || \
-	docker run --rm -v $(ROOT_DIR):/workspace $(CONTAINER_IMAGE) rm -rf /workspace/build /workspace/install /workspace/log /workspace/output /workspace/testout
+	rm -rf $(ROOT_DIR)/build $(ROOT_DIR)/install $(ROOT_DIR)/log $(ROOT_DIR)/output $(ROOT_DIR)/testout $(ROOT_DIR)/road_map.txt *.deb *.buildinfo *.changes 2>/dev/null || \
+	docker run --rm -v $(ROOT_DIR):/workspace:z $(CONTAINER_IMAGE) rm -rf /workspace/build /workspace/install /workspace/log /workspace/output /workspace/testout /workspace/road_map.txt
 
 
 source-package:
@@ -281,7 +289,7 @@ lint-all:
 		$(if $(VALIDATE_MARKDOWN),-e VALIDATE_MARKDOWN=$(VALIDATE_MARKDOWN)) \
 		$(if $(VALIDATE_CLANG_FORMAT),-e VALIDATE_CLANG_FORMAT=$(VALIDATE_CLANG_FORMAT)) \
 		$(if $(VALIDATE_ALL_CODEBASE),-e VALIDATE_ALL_CODEBASE=$(VALIDATE_ALL_CODEBASE)) \
-		-v $(ROOT_DIR):/tmp/lint \
+		-v $(ROOT_DIR):/tmp/lint:z \
 			ghcr.io/super-linter/super-linter:slim-v8.1.0
 
 help:

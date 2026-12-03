@@ -57,7 +57,7 @@ The source code of this component can be found here:
 Robotics AI Dev Kit provides a ROS 2 Debian package for the application,
 supported by the following platforms:
 
-- ROS 2 version: humble or jazzy
+- ROS 2 version: humble, jazzy, or lyrical
 
 ## Prerequisites
 
@@ -79,11 +79,11 @@ Robotics AI Dev Kit APT repository:
 Run the following script to set environment variables:
 
 > ``` bash
-> source /opt/ros/$ROS_DISTRO/setup.bash        # ROS_DISTRO=humble or jazzy
+> source /opt/ros/$ROS_DISTRO/setup.bash        # ROS_DISTRO=humble, jazzy, or lyrical
 > export TURTLEBOT3_MODEL=waffle
 >
 > # Set Gazebo model path (variable name differs between distributions)
-> if [ "$ROS_DISTRO" = "jazzy" ]; then
+> if [ "$ROS_DISTRO" = "jazzy" ] || [ "$ROS_DISTRO" = "lyrical" ]; then
 >     export GZ_SIM_RESOURCE_PATH=$GZ_SIM_RESOURCE_PATH:/opt/ros/$ROS_DISTRO/share/turtlebot3_gazebo/models
 > else
 >     export GAZEBO_MODEL_PATH=$GAZEBO_MODEL_PATH:/opt/ros/$ROS_DISTRO/share/turtlebot3_gazebo/models

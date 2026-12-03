@@ -9,7 +9,7 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Local Build Script Usage (uni-build.sh)
 
-This README describes how to use the build script locally using Docker containers for both ROS Humble and ROS Jazzy distributions.
+This README describes how to use the build script locally using Docker containers for ROS Humble, ROS Jazzy, and ROS Lyrical distributions.
 The script uses the repository Makefile targets (`debian-build-deps-install` and `package`) and CPACK packaging.
 
 ## Prerequisites
@@ -45,7 +45,7 @@ The script uses the repository Makefile targets (`debian-build-deps-install` and
     ./uni-build.sh humble 2 > build_humble.log 2>&1
 
     Build Parameters
-    - First parameter: ROS distribution (jazzy, humble)
+    - First parameter: ROS distribution (humble, jazzy, lyrical)
     - Second parameter (optional): Number of parallel compilation jobs
     Default: Auto-detect (uses all available CPU cores)
     Recommended for local development: 2 or 1
@@ -76,7 +76,38 @@ The script uses the repository Makefile targets (`debian-build-deps-install` and
     ./uni-build.sh jazzy 2 > build_jazzy.log 2>&1
 
     Build Parameters
-    - First parameter: ROS distribution (jazzy, humble)
+    - First parameter: ROS distribution (humble, jazzy, lyrical)
+    - Second parameter (optional): Number of parallel compilation jobs
+    Default: Auto-detect (uses all available CPU cores)
+    Recommended for local development: 2 or 1
+    CI/Production: Omit for maximum performance
+
+### For ROS Lyrical
+
+1. **Start the Docker container:**
+   ```bash
+     docker run -it --rm \
+       -v $(pwd):/workspace \
+       -w /workspace \
+       -v /tmp/simulations_deb_packages:/tmp/simulations_deb_packages \
+       --cpus="6.0" \
+       --memory="10g" \
+       --memory-swap="12g" \
+       -e http_proxy='http://proxy-dmz.intel.com:912' \
+       -e https_proxy='http://proxy-dmz.intel.com:912' \
+       -e no_proxy='localhost,127.0.0.1/8,ch.intel.com,ka.intel.com,devtools.intel.com,backend' \
+       -e HTTP_PROXY='http://proxy-dmz.intel.com:912' \
+       -e HTTPS_PROXY='http://proxy-dmz.intel.com:912' \
+       -e NO_PROXY='localhost,127.0.0.1/8,ch.intel.com,ka.intel.com,devtools.intel.com,backend' \
+       amd64/ros:lyrical-ros-base \
+       bash
+
+2. **Run the build script for lyrical:**
+    ```bash
+    ./uni-build.sh lyrical 2 > build_lyrical.log 2>&1
+
+    Build Parameters
+    - First parameter: ROS distribution (humble, jazzy, lyrical)
     - Second parameter (optional): Number of parallel compilation jobs
     Default: Auto-detect (uses all available CPU cores)
     Recommended for local development: 2 or 1
@@ -87,5 +118,6 @@ The script uses the repository Makefile targets (`debian-build-deps-install` and
 Build packages will be available in:
 - `/tmp/humble_simulations_deb_packages/` for ROS Humble
 - `/tmp/jazzy_simulations_deb_packages/` for ROS Jazzy
+- `/tmp/lyrical_simulations_deb_packages/` for ROS Lyrical
 
 Intermediate CPACK artifacts are generated under `build/debian-packages/packages/`.

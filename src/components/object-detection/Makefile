@@ -16,6 +16,9 @@ ROS_DISTRO ?= humble
 ifeq ($(ROS_DISTRO),humble)
 	UBUNTU_CODENAME := jammy
 	OPENVINO_DISTRO := ubuntu22
+else ifeq ($(ROS_DISTRO),lyrical)
+	UBUNTU_CODENAME := resolute
+	OPENVINO_DISTRO := ubuntu26
 else
 	UBUNTU_CODENAME := noble
 	OPENVINO_DISTRO := ubuntu24

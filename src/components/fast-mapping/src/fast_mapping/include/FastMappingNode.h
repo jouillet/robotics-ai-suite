@@ -4,7 +4,11 @@
 
 #pragma once
 
+#if __has_include(<tf2/convert.hpp>)
+#include <tf2/convert.hpp>
+#else
 #include <tf2/convert.h>
+#endif
 
 #include <condition_variable>
 #include <geometry_msgs/msg/pose_stamped.hpp>
@@ -23,7 +27,11 @@
 #include <tf2_eigen/tf2_eigen.hpp>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.hpp>
 #endif  // PRE_ROS_HUMBLE
+#if __has_include(<tf2_ros/transform_listener.hpp>)
+#include <tf2_ros/transform_listener.hpp>
+#else
 #include <tf2_ros/transform_listener.h>
+#endif
 
 #include "DataQueue.h"
 #include "ImageFrame.h"

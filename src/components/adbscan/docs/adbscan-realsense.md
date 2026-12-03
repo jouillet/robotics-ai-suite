@@ -29,7 +29,7 @@ Dev Kit APT repository:
 
 > ```sh
 > sudo apt update
-> sudo apt install ros-<distro>-adbscan-ros2  # e.g., ros-jazzy-adbscan-ros2 or ros-humble-adbscan-ros2
+> sudo apt install ros-<distro>-adbscan-ros2  # e.g., ros-lyrical-adbscan-ros2, ros-jazzy-adbscan-ros2, or ros-humble-adbscan-ros2
 > ```
 
 Connect a live Intel RealSense depth camera that publishes the point cloud

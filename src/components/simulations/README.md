@@ -22,7 +22,7 @@ Prepare the target system following the [official documentation](https://develop
 
 ### Build
 
-To build ROS packages natively for local development, export `ROS_DISTRO` and run `make build`.
+To build ROS packages natively for local development, export `ROS_DISTRO` (`humble`, `jazzy`, or `lyrical`) and run `make build`.
 
 To build Debian packages natively with CPACK:
 1. Install generated build dependencies.
@@ -64,6 +64,12 @@ If Ubuntu 24.04 with Jazzy is used, then run
 
 ```bash
 source /opt/ros/jazzy/setup.bash
+```
+
+If Ubuntu 26.04 with Lyrical is used, then run
+
+```bash
+source /opt/ros/lyrical/setup.bash
 ```
 
 Finally, install the Debian packages that were built via ``make package``:

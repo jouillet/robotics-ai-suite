@@ -75,8 +75,13 @@ void Client::initialize(
     tracker2server_qos.best_effort().deadline(deadline_t);
   }
 
+#ifdef PRE_ROS_HUMBLE
   comm_client_ = node_ptr_->create_client<univloc_msgs::MapBasedComm>(
     "tracker2server", tracker2server_qos.get_rmw_qos_profile());
+#else
+  comm_client_ =
+    node_ptr_->create_client<univloc_msgs::MapBasedComm>("tracker2server", tracker2server_qos);
+#endif
   comm_service_ = node_ptr_->create_service<univloc_msgs::MapBasedComm>(
     service_name,
     std::bind(
@@ -619,7 +624,8 @@ void Client::process_service_message(univloc_msgs::MapConstPtr map_msg_ptr)
       assert(map_msg_ptr->merge_times == merge_times_);
       // this message is used to replace all the local map status, so we need to pause the local mapping
       // module
-      spdlog::debug("This message is for updating all local map! merge_times: {}", merge_times_);
+      spdlog::debug(
+        "This message is for updating all local map! merge_times: {}", merge_times_.load());
       // pause the mapping module
       p_mapping_module_->request_pause();
       request_pause_sending_msg();
@@ -1111,7 +1117,8 @@ void Client::run()
       global_optimization_msg.merge_times = merge_times_;
       send_message(global_optimization_msg);
       auto end = now();
-      spdlog::debug("Sending {}th msg cost time {} ms", message_id_, duration_ms(end - start));
+      spdlog::debug(
+        "Sending {}th msg cost time {} ms", message_id_.load(), duration_ms(end - start));
     }
   }
   connecting_thread_->join();

@@ -7,7 +7,6 @@
 
 import sys
 
-from object_msgs.msg import ObjectsInBoxes
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
@@ -25,6 +24,9 @@ def summarize(objects, limit=8):
 class DetectionPrinter(Node):
 
     def __init__(self):
+        # Imported here so that summarize() can be tested without object_msgs installed.
+        from object_msgs.msg import ObjectsInBoxes
+
         super().__init__('detection_printer')
         topic = self.declare_parameter('topic', '/ros2_openvino_toolkit/detected_objects').value
         self.period = float(self.declare_parameter('period', 1.0).value)

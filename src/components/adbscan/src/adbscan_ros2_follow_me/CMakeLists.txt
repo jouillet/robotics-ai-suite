@@ -23,6 +23,7 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 find_package(adbscan_core REQUIRED)
 add_compile_options(-std=c++17)
 find_package(rclcpp REQUIRED)
@@ -94,7 +95,6 @@ install(DIRECTORY config
 )
 ament_package()
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 configure_ros_debian_package_with_metadata(
   PACKAGE_NAME "ros-${ROS_DISTRO}-adbscan-ros2-follow-me"
   DESCRIPTION "An AMR application for target tracking and motion control with Adaptive DBScan clustering"

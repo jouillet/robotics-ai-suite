@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Documentation
 
-Comprehensive documentation on this component is available here: [dev guide](https://developer.robotics.intel.com/development-stack/components/navigation/adbscan-follow-me/)
+Comprehensive documentation on this component is available here: [dev guide](https://developer.robotics.intel.com/development-stack/components/optimized_solutions/adbscan-follow-me/)
 
 ## Overview
 
@@ -36,7 +36,7 @@ This repository provides both the core ADBSCAN clustering library, the standalon
    - Supports 2D LiDAR and RealSense depth tracking with optional runtime `/follow_enabled` boolean activation.
 
 4. **Simulation, Deployment, and Verification**
-   - `followme_turtlebot3_gazebo`: Gazebo simulation environments (Harmonic / Fortress) for TurtleBot3 with an autonomous wandering guide robot.
+   - `followme_turtlebot3_gazebo`: Gazebo simulation environments (Ionic / Harmonic / Fortress) for TurtleBot3 with an autonomous wandering guide robot.
    - Launch files and configurations for AMR platforms and sensors (RPLidar, RealSense D435/D455).
    - Automated synthetic headless E2E testing with pytest and ROS 2 launch testing.
 
@@ -97,6 +97,7 @@ graph TD
 - **Operating Systems & ROS 2 Distros**:
   - Ubuntu 22.04 LTS (ROS 2 Humble)
   - Ubuntu 24.04 LTS (ROS 2 Jazzy)
+  - Ubuntu 26.04 LTS (ROS 2 Lyrical)
 
 ## Getting Started
 
@@ -116,6 +117,10 @@ Prepare the target system following the [official documentation](https://develop
 2. **Select and Source ROS 2 Distribution**:
 
    ```bash
+   # For Ubuntu 26.04 (Lyrical)
+   export ROS_DISTRO=lyrical
+   source /opt/ros/lyrical/setup.bash  # or setup.zsh for Zsh
+
    # For Ubuntu 24.04 (Jazzy)
    export ROS_DISTRO=jazzy
    source /opt/ros/jazzy/setup.bash  # or setup.zsh for Zsh
@@ -173,17 +178,19 @@ Use this workflow to generate release Debian packages (`.deb`) via CMake and CPa
    make package
    ```
 
-   Package builds are CPU-only by default for Humble. Jazzy enables Intel®
-   oneAPI™ SYCL acceleration by default and requires the oneAPI compiler and
-   development packages:
+   Package builds are CPU-only by default for Humble. Jazzy and Lyrical enable
+   Intel® oneAPI™ SYCL acceleration by default and require the oneAPI compiler
+   and development packages:
 
    ```bash
    make package ROS_DISTRO=jazzy
+   # or for Ubuntu 26.04 (Resolute):
+   make package ROS_DISTRO=lyrical
    ```
 
-   Use `WITH_ONEAPI=OFF` to build CPU-only Jazzy packages. The oneAPI package
-   build is verified on Jazzy; on the current Humble build image, `icpx` 2026.1
-   fails compiling ROS2 against PCL's Boost.MPL headers.
+   Use `WITH_ONEAPI=OFF` to build CPU-only Jazzy or Lyrical packages. The oneAPI
+   package build is verified on Jazzy and Lyrical; on the current Humble build
+   image, `icpx` 2026.1 fails compiling ROS2 against PCL's Boost.MPL headers.
 
    Native `.deb` packages will be placed into `build/debian-packages/packages/`:
 
@@ -192,11 +199,11 @@ Use this workflow to generate release Debian packages (`.deb`) via CMake and CPa
    ```
 
    ```text
-   ros-jazzy-adbscan-core_0.1.0-2_amd64.deb
-   ros-jazzy-nav2-dynamic-msgs_0.0.1-1_amd64.deb
-   ros-jazzy-adbscan-ros2_2.3-4_amd64.deb
-   ros-jazzy-adbscan-ros2-follow-me_2.3-4_amd64.deb
-   ros-jazzy-followme-turtlebot3-gazebo_2.3-5_amd64.deb
+   ros-jazzy-adbscan-core_0.1.0-3_amd64.deb
+   ros-jazzy-nav2-dynamic-msgs_0.0.1-2_amd64.deb
+   ros-jazzy-adbscan-ros2_2.3-5_amd64.deb
+   ros-jazzy-adbscan-ros2-follow-me_2.3-5_amd64.deb
+   ros-jazzy-followme-turtlebot3-gazebo_2.3-6_amd64.deb
    ```
 
 2. **Install Built Debian Packages**:
@@ -285,21 +292,22 @@ The repository employs a multi-tiered testing strategy to validate algorithm cor
 ### 5. Release Package Verification
 
 The release matrix has been exercised using the live AMR repository's PCL
-`1.15.1-2` and, for Jazzy acceleration, FLANN OneAPI `1.9.2-1`:
+`1.15.1-3` and, for Jazzy and Lyrical acceleration, FLANN OneAPI `1.9.2-1`:
 
 | Profile | Source unit results | Installed SDK consumer | Installed ROS launch tests |
 | --- | --- | --- | --- |
 | Humble, CPU-only | 39 tests, 0 failures, 3 skipped | 18 passed | Passed |
 | Jazzy, OneAPI on SYCL CPU | 39 tests, 0 failures, 4 skipped | 18 passed | Passed with each perception backend |
 | Jazzy, OneAPI on SYCL GPU | 27 tests, 0 failures, 4 skipped | 18 passed | Passed |
+| Lyrical (Resolute), OneAPI on SYCL CPU | 36 tests, 0 failures, 1 skipped | Passed | Passed with each perception backend |
 
 The standalone OneAPI parity suite also passed all 27 enabled tests from both
-the source build and the installed Jazzy libraries. Both ROS launch tests accept
-`ADBSCAN_TEST_BACKEND` to select an optional backend; without it, the follower
-launch test retains its configured default CPU backend.
+the source build and the installed Jazzy and Lyrical libraries. Both ROS launch
+tests accept `ADBSCAN_TEST_BACKEND` to select an optional backend; without it,
+the follower launch test retains its configured default CPU backend.
 
 For package verification, install all five generated packages into fresh
-Ubuntu 22.04/24.04 containers with the required APT repositories configured.
+Ubuntu 22.04/24.04/26.04 containers with the required APT repositories configured.
 Before adding test tools, check shared-library resolution, `ros2 run` startup,
 and `ros2 launch followme_turtlebot3_gazebo follow_me.launch.py sensor:=realsense --show-args`.
 Then install the separate test prerequisites described above, build an external
@@ -400,7 +408,7 @@ Before pushing branches or opening a Pull Request:
    make check-ci
    ```
 
-   Validates package creation (`make package`) and test execution (`make test`) across both Ubuntu 22.04 (Humble) and Ubuntu 24.04 (Jazzy).
+   Validates package creation (`make package`) and test execution (`make test`) across Ubuntu 22.04 (Humble), Ubuntu 24.04 (Jazzy), and Ubuntu 26.04 (Lyrical).
 
 3. **Source Packaging**:
 
@@ -485,7 +493,7 @@ Detailed documentation, launch options, and hardware deployment guides are organ
 #### Algorithm & Performance
 
 - [docs/IA-optimized-adbscan-algorithm.md](docs/IA-optimized-adbscan-algorithm.md) — Mathematical formulation of range-adaptive clustering and Intel Architecture CPU vectorization optimizations.
-- [Online Developer Guide](https://developer.robotics.intel.com/development-stack/components/navigation/adbscan-follow-me/) — Official Intel Edge AI Suites component documentation.
+- [Online Developer Guide](https://developer.robotics.intel.com/development-stack/components/optimized_solutions/adbscan-follow-me/) — Official Intel Edge AI Suites component documentation.
 
 ## Try It in a Canonical Workshop
 

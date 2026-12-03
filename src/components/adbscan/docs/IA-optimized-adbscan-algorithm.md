@@ -66,6 +66,11 @@ Install the recorded bag file package if available, or use any recorded
 point cloud bag:
 
 ```bash
+# Ubuntu 26.04 (Lyrical)
+sudo apt install ros-lyrical-bagfile-laser-pointcloud
+source /opt/ros/lyrical/setup.bash
+ros2 bag play --loop /opt/ros/lyrical/share/bagfiles/laser-pointcloud
+
 # Ubuntu 24.04 (Jazzy)
 sudo apt install ros-jazzy-bagfile-laser-pointcloud
 source /opt/ros/jazzy/setup.bash

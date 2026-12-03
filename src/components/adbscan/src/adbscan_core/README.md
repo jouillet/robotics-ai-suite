@@ -52,11 +52,11 @@ colcon build --packages-select adbscan_core adbscan_ros2 --cmake-args -DWITH_ONE
 ```
 
 For Debian packages on a prepared build system, use
-`make package ROS_DISTRO=jazzy`. This packages both `adbscan_core` and
-`adbscan_ros2` with OneAPI support by default (using `icpx`). Humble packages
-default to CPU-only; set `WITH_ONEAPI=OFF` for CPU-only Jazzy packages. The
-accelerated core package depends on the PCL OneAPI KD-tree and octree runtime
-libraries.
+`make package ROS_DISTRO=jazzy` or `make package ROS_DISTRO=lyrical`. This
+packages both `adbscan_core` and `adbscan_ros2` with OneAPI support by default
+(using `icpx`). Humble packages default to CPU-only; set `WITH_ONEAPI=OFF` for
+CPU-only Jazzy or Lyrical packages. The accelerated core package depends on the
+PCL OneAPI KD-tree and octree runtime libraries.
 
 Both packages must be built with the same option. A SYCL runtime and matching
 device drivers must be installed; for GPU runs, set

@@ -17,7 +17,11 @@ CameraSubscribers::CameraSubscribers(
 : setIntrinsicsCb_(std::move(setIntrinsics)), frame_queue_(frame_queue)
 {
   rclcpp::QoS qos(10);
-  auto rmw_qos_profile = qos.get_rmw_qos_profile();
+#ifdef MESSAGE_FILTERS_RCLCPP_QOS_API
+  const rclcpp::QoS & sub_qos = qos;
+#else
+  const auto sub_qos = qos.get_rmw_qos_profile();
+#endif
 
   std::string camera_1_info_topic = node->declare_parameter<std::string>(
     "depth_info_topic", "camera/aligned_depth_to_color/camera_info");
@@ -33,11 +37,11 @@ CameraSubscribers::CameraSubscribers(
 
   depthCameras_ = node->declare_parameter<int>("depth_cameras", int(1));
 
-  sub_depth_1_.subscribe(node, camera_1_topic, rmw_qos_profile);
-  sub_depth_2_.subscribe(node, camera_2_topic, rmw_qos_profile);
-  sub_depth_3_.subscribe(node, camera_3_topic, rmw_qos_profile);
-  sub_depth_4_.subscribe(node, camera_4_topic, rmw_qos_profile);
-  sub_caminfo_.subscribe(std::move(node), camera_1_info_topic, rmw_qos_profile);
+  sub_depth_1_.subscribe(node, camera_1_topic, sub_qos);
+  sub_depth_2_.subscribe(node, camera_2_topic, sub_qos);
+  sub_depth_3_.subscribe(node, camera_3_topic, sub_qos);
+  sub_depth_4_.subscribe(node, camera_4_topic, sub_qos);
+  sub_caminfo_.subscribe(std::move(node), camera_1_info_topic, sub_qos);
 
   if (depthCameras_ == 4) {
     sync_4_.reset(new sync4(

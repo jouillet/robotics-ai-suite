@@ -587,8 +587,8 @@ Keyframe * ClientHandler::create_monocular_keyframe_from_msg(
     }
 
     spdlog::debug(
-      "merge_times: {}, merge_times_from_msg: {} clientID: {}", merge_times_, merge_times_from_msg_,
-      client_id_);
+      "merge_times: {}, merge_times_from_msg: {} clientID: {}", merge_times_.load(),
+      merge_times_from_msg_.load(), client_id_);
 
     spdlog::debug(
       "Keyframe {} Position Before Aligning: {} {} {}", id, cam_pose_cw.inverse()(0, 3),
@@ -720,8 +720,8 @@ Keyframe * ClientHandler::create_rgbd_keyframe_from_msg(
     }
 
     spdlog::debug(
-      "merge_times: {}, merge_times_from_msg: {} clientID: {}", merge_times_, merge_times_from_msg_,
-      client_id_);
+      "merge_times: {}, merge_times_from_msg: {} clientID: {}", merge_times_.load(),
+      merge_times_from_msg_.load(), client_id_);
 
     spdlog::debug(
       "Parent keyframe {} Position cam_pose_cw_before_BA_: {} {} {}", keyframe_msg.mn_parent_id,

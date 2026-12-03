@@ -276,3 +276,6 @@ void ConveyorBeltPlugin::publishStatus() {
 // Plugin registration - use the compatibility macro
 GAZEBO_ADD_PLUGIN(gz::sim::systems::ConveyorBeltPlugin, gz::sim::System,
                   gz::sim::ISystemConfigure, gz::sim::ISystemPreUpdate)
+// Unversioned alias so SDF files resolve the plugin on every Gazebo release
+GAZEBO_ADD_PLUGIN_ALIAS(gz::sim::systems::ConveyorBeltPlugin,
+                        "gz::sim::systems::ConveyorBeltPlugin")

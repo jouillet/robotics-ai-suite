@@ -38,17 +38,22 @@ echo "Setting up Gazebo repository for ROS: ${ROS_DISTRO_INPUT}"
 apt-get update
 apt-get install -y lsb-release curl gnupg devscripts equivs
 
-curl --connect-timeout 30 --max-time 60 --retry 3 \
-  --output /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg \
-  https://packages.osrfoundation.org/gazebo.gpg
+# Lyrical consumes Gazebo Jetty through the ROS vendor packages only
+if [ "${ROS_DISTRO_INPUT}" = "humble" ] || [ "${ROS_DISTRO_INPUT}" = "jazzy" ]; then
+  curl --connect-timeout 30 --max-time 60 --retry 3 \
+    --output /usr/share/keyrings/pkgs-osrf-archive-keyring.gpg \
+    https://packages.osrfoundation.org/gazebo.gpg
 
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] https://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" | tee /etc/apt/sources.list.d/gazebo-stable.list > /dev/null
-apt-get update
+  echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] https://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" | tee /etc/apt/sources.list.d/gazebo-stable.list > /dev/null
+  apt-get update
+fi
 
 if [ "${ROS_DISTRO_INPUT}" = "humble" ]; then
   apt-get install -y ignition-fortress gz-sim7-cli libgz-sim7 libgz-sim7-dev ros-humble-ros-gz
 elif [ "${ROS_DISTRO_INPUT}" = "jazzy" ]; then
   apt-get install -y gz-harmonic gz-sim8-cli libgz-sim8 libgz-sim8-dev ros-jazzy-ros-gz ros-jazzy-gz-sim-vendor
+elif [ "${ROS_DISTRO_INPUT}" = "lyrical" ]; then
+  apt-get install -y ros-lyrical-ros-gz ros-lyrical-gz-sim-vendor
 else
   echo "Unsupported ROS distribution: ${ROS_DISTRO_INPUT}"
   exit 1

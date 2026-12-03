@@ -38,6 +38,21 @@ install(DIRECTORY
   DESTINATION share/${PROJECT_NAME}
 )
 
+# Lyrical (Nav2 1.5) reuses the Jazzy Nav2 bringup launch files and parameters
+if("$ENV{ROS_DISTRO}" STREQUAL "lyrical")
+  install(DIRECTORY launch/nav2_bringup/jazzy/
+    DESTINATION share/${PROJECT_NAME}/launch/nav2_bringup/lyrical
+  )
+  set(nav2_params_jazzy_file "${CMAKE_CURRENT_SOURCE_DIR}/params/nav2_params_jazzy.yaml")
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${nav2_params_jazzy_file}")
+  file(READ "${nav2_params_jazzy_file}" nav2_params_lyrical)
+  string(REPLACE "/opt/ros/jazzy/" "/opt/ros/lyrical/" nav2_params_lyrical "${nav2_params_lyrical}")
+  file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/nav2_params_lyrical.yaml" "${nav2_params_lyrical}")
+  install(FILES "${CMAKE_CURRENT_BINARY_DIR}/nav2_params_lyrical.yaml"
+    DESTINATION share/${PROJECT_NAME}/params
+  )
+endif()
+
 # Environment hooks - distribution specific
 if($ENV{ROS_DISTRO} STREQUAL "humble")
   ament_environment_hooks("${CMAKE_CURRENT_SOURCE_DIR}/humble/robot_config.dsv.in")

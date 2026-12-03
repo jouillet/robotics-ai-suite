@@ -19,12 +19,14 @@ TEST_SUMMARY ?= $(ROOT_DIR)/testout/test-summary.md
 # Map ROS_DISTRO to Ubuntu codename
 ifeq ($(ROS_DISTRO),humble)
 	UBUNTU_CODENAME := jammy
+else ifeq ($(ROS_DISTRO),lyrical)
+	UBUNTU_CODENAME := resolute
 else
 	UBUNTU_CODENAME := noble
 endif
 
 .DEFAULT_GOAL := help
-.PHONY: build check check-ci changelog-check clean coverage debian-build-deps format install-debian-build-deps license-check package test test-e2e test-results tools-check lint lint-all lint-all-codebase lint-clang lint-python lint-yaml lint-githubactions lint-bash lint-markdown lint-json lint-actionlint lint-clang-format lint-ruff source-package help
+.PHONY: build check check-ci changelog-check clean coverage debian-build-deps format install-debian-build-deps install-test-data license-check package test test-e2e test-results tools-check lint lint-all lint-all-codebase lint-clang lint-python lint-yaml lint-githubactions lint-bash lint-markdown lint-json lint-actionlint lint-clang-format lint-ruff source-package help
 
 PACKAGE_COMPONENTS := $(shell PROJECT_DEFINITION="$(PROJECT_DEFINITION)" ROOT_DIR="$(ROOT_DIR)" python3 -c 'import json, os, pathlib, re; project = json.loads(pathlib.Path(os.environ["PROJECT_DEFINITION"]).read_text(encoding="utf-8")); components = project.get("ci", {}).get("package_components", []); root = pathlib.Path(os.environ["ROOT_DIR"]) / "src"; valid = project.get("format_version") == 1 and isinstance(components, list) and components and all(isinstance(component, dict) and isinstance(component.get("path"), str) and re.fullmatch(r"[a-z0-9][a-z0-9_-]*", component["path"]) and (root / component["path"]).is_dir() and ("ros_package" not in component or isinstance(component["ros_package"], str) and re.fullmatch(r"[a-z0-9][a-z0-9_]*", component["ros_package"])) for component in components); (_ for _ in ()).throw(SystemExit("Invalid package components in project definition")) if not valid else None; print(",".join(component["path"] for component in components))')
 ROS_PACKAGES := $(shell PROJECT_DEFINITION="$(PROJECT_DEFINITION)" python3 -c 'import json, os, pathlib, re; project = json.loads(pathlib.Path(os.environ["PROJECT_DEFINITION"]).read_text(encoding="utf-8")); components = project.get("ci", {}).get("package_components", []); ros_components = [component for component in components if "ros_package" in component]; valid = project.get("format_version") == 1 and isinstance(components, list) and ros_components and all(isinstance(component, dict) and isinstance(component.get("ros_package"), str) and re.fullmatch(r"[a-z0-9][a-z0-9_]*", component["ros_package"]) for component in ros_components); (_ for _ in ()).throw(SystemExit("Invalid ROS packages in project definition")) if not valid else None; print(" ".join(component["ros_package"] for component in ros_components))')
@@ -32,6 +34,12 @@ PACKAGE_OUTPUT_DIR = $(ROOT_DIR)/build/debian-packages/packages
 BUILD_DEPENDS_OUTPUT_DIR = $(ROOT_DIR)/build/debian-build-deps
 MISSING_BUILD_DEPENDENCIES_FILE = $(BUILD_DEPENDS_OUTPUT_DIR)/missing-dependencies.txt
 UV ?= uv
+TEST_DATA_PACKAGES = \
+	ros-$(ROS_DISTRO)-cslam-unit-test-bagfiles \
+	ros-$(ROS_DISTRO)-bagfile-robot1 \
+	ros-$(ROS_DISTRO)-bagfile-robot2 \
+	ros-$(ROS_DISTRO)-bagfile-extra-features \
+	ros-$(ROS_DISTRO)-bagfile-2d-lidar
 
 license-check:
 	@# Help: Perform a REUSE license check using docker container https://hub.docker.com/r/fsfe/reuse
@@ -82,7 +90,17 @@ build:
 	set +u && source /opt/ros/$(ROS_DISTRO)/setup.bash && set -u && \
 	colcon build --base-paths $(ROOT_DIR)/src --packages-select $(ROS_PACKAGES) --symlink-install --executor sequential --event-handlers console_direct+
 
-test:
+install-test-data:
+	@# Help: Install the APT bagfile packages required by make test
+	@missing=""; \
+	for package in $(TEST_DATA_PACKAGES); do \
+		dpkg -s "$$package" >/dev/null 2>&1 || missing="$$missing $$package"; \
+	done; \
+	if [[ -n "$$missing" ]]; then \
+		apt-get update && apt-get install -y $$missing; \
+	fi
+
+test: install-test-data
 	@# Help: Build & test with Colcon
 	set +u && source /opt/ros/$(ROS_DISTRO)/setup.bash && set -u && \
 	colcon build --base-paths $(ROOT_DIR)/src --packages-select $(ROS_PACKAGES) --symlink-install --cmake-clean-cache \
@@ -112,7 +130,20 @@ test-e2e:
 		exit 1; \
 	}; \
 	mkdir -p testout && \
-	python3 -m pytest tests/smoke_test.py -v --junit-xml=testout/smoke_test.xml
+	pytest_status=0; \
+	python3 -m pytest tests/smoke_test.py -v --junit-xml=testout/smoke_test.xml || pytest_status=$$?; \
+	approval_args=(); \
+	if [[ "$${ALLOW_AMR_E2E_SKIP:-}" == "true" && -n "$${AMR_E2E_SKIP_REASON:-}" && -n "$${AMR_E2E_SKIP_REASON//[[:space:]]/}" ]]; then \
+		approval_args=(--approved-skip-reason "$$AMR_E2E_SKIP_REASON"); \
+	fi; \
+	summary_status=0; \
+	python3 .github/scripts/summarize_test_results.py \
+		--results-glob 'testout/smoke_test.xml' \
+		--ros-distro "$(ROS_DISTRO)" \
+		--summary-file "$${GITHUB_STEP_SUMMARY:-testout/e2e-summary.md}" \
+		--suite-name 'AMR-X E2E' \
+		--require-skip-approval "$${approval_args[@]}" || summary_status=$$?; \
+	exit $$(( pytest_status != 0 ? pytest_status : summary_status ))
 
 test-results:
 	@# Help: Summarize Colcon test results
@@ -126,9 +157,10 @@ check: lint license-check
 	@# Help: Run locally reproducible pre-push checks
 
 check-ci:
-	@# Help: Run package and Colcon validation for Humble and Jazzy
+	@# Help: Run package and Colcon validation for Humble, Jazzy, and Lyrical
 	$(MAKE) ROS_DISTRO=humble package test
 	$(MAKE) ROS_DISTRO=jazzy package test
+	$(MAKE) ROS_DISTRO=lyrical package test
 
 tools-check:
 	@# Help: Verify locally installed developer tools

@@ -28,11 +28,11 @@ SPDX-License-Identifier: Apache-2.0
 
   <!-- Gazebo dependencies -->
   <depend>ros_gz</depend>
-  <depend condition="$ROS_DISTRO == jazzy">gz_sim_vendor</depend>
+  <depend condition="$ROS_DISTRO != humble">gz_sim_vendor</depend>
 
   <!-- ros2_control dependencies -->
   <exec_depend condition="$ROS_DISTRO == humble">gazebo_ros2_control</exec_depend>
-  <exec_depend condition="$ROS_DISTRO == jazzy">gz_ros2_control</exec_depend>
+  <exec_depend condition="$ROS_DISTRO != humble">gz_ros2_control</exec_depend>
   
   <!-- Core ros2_control packages -->
   <exec_depend>ros2_control</exec_depend>

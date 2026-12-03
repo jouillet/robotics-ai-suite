@@ -1,3 +1,31 @@
+ros-jazzy-openvino-yolov8 (2.3-7) noble; urgency=low
+
+  * Build with OpenVINO 2026.5.0, the release of the ROS 2 OpenVINO
+    toolkit 2026.5.0, and depend on its runtime packages.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Wed, 02 Dec 2026 00:00:00 +0000
+
+ros-jazzy-openvino-yolov8 (2.3-6) noble; urgency=low
+
+  * Build with OpenVINO 2025.4.0, the release of the ROS 2 OpenVINO toolkit
+    1.1.0, and depend on its runtime packages instead of the openvino
+    metapackage, whose development package conflicts with every other
+    OpenVINO release.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Wed, 25 Nov 2026 00:00:00 +0000
+
+ros-jazzy-openvino-yolov8 (2.3-5) noble; urgency=low
+
+  * Remove the unused dependency on ros-jazzy-openvino-node.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 24 Nov 2026 00:00:00 +0000
+
+ros-jazzy-openvino-yolov8 (2.3-4) noble; urgency=low
+
+  * Add Ubuntu 26.04 (Resolute) / ROS 2 Lyrical build and packaging support.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 10 Nov 2026 13:00:00 -0700
+
 ros-jazzy-openvino-yolov8 (2.3-3) noble; urgency=low
 
   * Minor fixes in the variable names

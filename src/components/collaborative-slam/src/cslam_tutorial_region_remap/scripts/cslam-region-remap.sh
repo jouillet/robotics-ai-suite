@@ -8,12 +8,14 @@ cd "$( dirname "$0" )" || exit
 
 # Detect ROS distro
 if [ -z "$ROS_DISTRO" ]; then
-    if [ -f "/opt/ros/jazzy/setup.bash" ]; then
+    if [ -f "/opt/ros/lyrical/setup.bash" ]; then
+        export ROS_DISTRO="lyrical"
+    elif [ -f "/opt/ros/jazzy/setup.bash" ]; then
         export ROS_DISTRO="jazzy"
     elif [ -f "/opt/ros/humble/setup.bash" ]; then
         export ROS_DISTRO="humble"
     else
-        echo "Error: No supported ROS distro found (humble/jazzy)"
+        echo "Error: No supported ROS distro found (humble/jazzy/lyrical)"
         exit 1
     fi
 fi

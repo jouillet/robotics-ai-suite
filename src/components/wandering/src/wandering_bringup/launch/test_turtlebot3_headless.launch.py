@@ -30,7 +30,7 @@ def generate_launch_description():
     use_sim_time = LaunchConfiguration("use_sim_time")
 
     gazebo_server = ExecuteProcess(
-        cmd=["ruby", gz_executable, "sim", "-r", "-s", "-v2", world, "--force-version", "8"],
+        cmd=["ruby", gz_executable, "sim", "-r", "-s", "-v2", world],
         name="gazebo",
         output="screen",
         on_exit=Shutdown(),

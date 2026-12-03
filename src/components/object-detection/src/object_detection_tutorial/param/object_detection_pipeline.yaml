@@ -7,7 +7,7 @@ Pipelines:
     input_path: /opt/ros/{ros_distro}/share/object_detection_tutorial/image/coco_bike.jpg
     infers:
       - name: ObjectDetection
-        model: /opt/openvino_toolkit/models/convert/public/ssdlite_mobilenet_v2/FP16/ssdlite_mobilenet_v2.xml
+        model: <OPENVINO_NODE_SHARE>/models/convert/public/ssdlite_mobilenet_v2/FP16/ssdlite_mobilenet_v2.xml
         engine: {device}
         label: /opt/ros/{ros_distro}/share/object_detection_tutorial/label/object.labels
         batch: 1

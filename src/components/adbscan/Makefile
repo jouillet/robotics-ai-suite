@@ -24,6 +24,8 @@ TEST_SUMMARY ?= $(ROOT_DIR)/testout/test-summary.md
 # Map ROS_DISTRO to Ubuntu codename
 ifeq ($(ROS_DISTRO),humble)
 	UBUNTU_CODENAME := jammy
+else ifeq ($(ROS_DISTRO),lyrical)
+	UBUNTU_CODENAME := resolute
 else
 	UBUNTU_CODENAME := noble
 endif
@@ -133,9 +135,10 @@ check: lint license-check
 	@# Help: Run locally reproducible pre-push checks
 
 check-ci:
-	@# Help: Run package and Colcon validation for Humble and Jazzy
+	@# Help: Run package and Colcon validation for Humble, Jazzy, and Lyrical
 	$(MAKE) ROS_DISTRO=humble package test
 	$(MAKE) ROS_DISTRO=jazzy package test
+	$(MAKE) ROS_DISTRO=lyrical package test
 
 tools-check:
 	@# Help: Verify locally installed developer tools

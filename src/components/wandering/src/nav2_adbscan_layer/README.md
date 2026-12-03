@@ -106,12 +106,13 @@ local_costmap:
 | `enabled` | `bool` | `true` | Whether the costmap layer is active. |
 | `obstacle_topic` | `string` | `""` | Obstacle topic name (defaults to `/obstacle_array` or costmap-scoped default). |
 | `default_obstacle_frame` | `string` | `""` | Fallback frame ID when message header frame is empty. |
+| `fallback_fixed_frame` | `string` | `odom` | Intermediate fixed frame used when the transform at the obstacle's stamp is not yet available (e.g. a low-rate SLAM `map->odom`). The newest `global->fixed` transform is composed with the exact-stamp `fixed->source` transform so obstacle placement tracks robot motion. |
 | `time_to_live` | `double` | `0.5` | Duration in seconds to retain an obstacle detection before expiring. |
 | `footprint_padding` | `double` | `0.05` | Extra radius padding in metres added around detected obstacles. |
 | `min_mark_radius` | `double` | `0.04` | Minimum lethal marking circle radius in metres. |
 | `max_obstacle_extent` | `double` | `2.5` | Maximum obstacle size in metres; larger clusters (walls/floors) are ignored. |
 | `max_detection_distance`| `double` | `6.0` | Maximum distance from robot to mark obstacles into the costmap. |
-| `transform_tolerance` | `double` | `0.2` | Allowed TF lookup tolerance in seconds. |
+| `transform_tolerance` | `double` | `0.2` | When the transform at the obstacle's stamp is not yet available, a fallback composed via `fallback_fixed_frame` is used instead (TF lookups never block the costmap update thread). The fallback is accepted only if the newest `global->fixed` transform lags the obstacle stamp by at most this many seconds. Size it to the period of the slowest TF publisher in the chain (e.g. ~1 Hz SLAM `map->odom` for a global costmap). |
 | `combination_method` | `int` | `1` | Method for updating costmap cell values (0 = Overwrite, 1 = Maximum). |
 | `track_velocity` | `bool` | `false` | Enable velocity-based obstacle position projection. |
 

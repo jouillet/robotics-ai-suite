@@ -28,6 +28,8 @@ struct PointCloudFilterOptions
   bool remove_ground{false};
   double ground_distance_threshold{0.08};
   double ground_max_tilt_degrees{12.0};
+  double ground_max_z{std::numeric_limits<double>::infinity()};
+  bool normalize_ground_height{false};
   bool use_voxel_filter{true};
   double voxel_leaf_size{0.03};
 };

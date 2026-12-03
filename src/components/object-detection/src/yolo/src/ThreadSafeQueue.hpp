@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <limits>
 #include <mutex>
 #include <optional>
 #include <queue>
@@ -16,7 +17,8 @@ private:
   mutex queue_mutex;
 
 public:
-  size_t max_queue_size;
+  // Unbounded unless the owner sets a limit (reading it uninitialized is UB).
+  size_t max_queue_size = std::numeric_limits<size_t>::max();
 
   void push(T query_frame)
   {

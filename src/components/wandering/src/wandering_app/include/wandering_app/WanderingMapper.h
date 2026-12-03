@@ -17,8 +17,8 @@ and limitations under the License.
 #ifndef WANDERING_APP__WANDERINGMAPPER_H_
 #define WANDERING_APP__WANDERINGMAPPER_H_
 
-#include <tf2_ros/buffer.h>
-#include <tf2_ros/transform_listener.h>
+#include <tf2_ros/buffer.hpp>
+#include <tf2_ros/transform_listener.hpp>
 
 #include <functional>
 #include <future>
@@ -28,11 +28,14 @@ and limitations under the License.
 #include "GoalCatcher.h"
 #include "MapEngine.h"
 #include "ament_index_cpp/get_package_share_directory.hpp"
+#include "diagnostic_msgs/msg/diagnostic_array.hpp"
 #include "geometry_msgs/msg/twist.hpp"
 #include "nav_msgs/msg/occupancy_grid.hpp"
 #include "rclcpp/rclcpp.hpp"
 #include <nav2_msgs/action/navigate_to_pose.hpp>
 #include <std_msgs/msg/bool.hpp>
+#include <std_msgs/msg/float64_multi_array.hpp>
+#include <std_srvs/srv/trigger.hpp>
 
 class WanderingMapper : public rclcpp::Node
 {
@@ -42,6 +45,7 @@ public:
   bool init();
   bool isMapped();
   void doMap();
+  bool returnToHome();
 
 protected:
   bool areTfFramesPresent();
@@ -53,6 +57,14 @@ private:
   bool getRobotPosition(geometry_msgs::msg::PoseStamped & pose);
   void goToLocation(const geometry_msgs::msg::PoseStamped::SharedPtr msg);
   void pauseWanderingCallback(const std_msgs::msg::Bool::ConstPtr msg);
+  void setBoundsCallback(const std_msgs::msg::Float64MultiArray::SharedPtr msg);
+  void handleReturnHome(
+    const std::shared_ptr<std_srvs::srv::Trigger::Request> request,
+    std::shared_ptr<std_srvs::srv::Trigger::Response> response);
+  void handleResetHistory(
+    const std::shared_ptr<std_srvs::srv::Trigger::Request> request,
+    std::shared_ptr<std_srvs::srv::Trigger::Response> response);
+  void publishStatus();
   void resetMapHistory();
   bool initMap();
   void timerCallback();
@@ -62,18 +74,30 @@ private:
   rclcpp::Subscription<nav_msgs::msg::OccupancyGrid>::SharedPtr costMapSubscription_;
   rclcpp::Subscription<geometry_msgs::msg::PoseStamped>::SharedPtr poseSubscription_;
   rclcpp::Subscription<std_msgs::msg::Bool>::SharedPtr pauseWanderingSubscription;
+  rclcpp::Subscription<std_msgs::msg::Float64MultiArray>::SharedPtr boundsSubscription_;
+  rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr returnHomeService_;
+  rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr resetHistoryService_;
+  rclcpp::Publisher<diagnostic_msgs::msg::DiagnosticArray>::SharedPtr statusPublisher_;
 
   std::shared_ptr<tf2_ros::Buffer> tf_;
   std::shared_ptr<tf2_ros::TransformListener> listener_;
   rclcpp::TimerBase::SharedPtr timer_;
   geometry_msgs::msg::PoseStamped initial_pose_;
   double transform_tolerance_, robotRadius_;
+  double unexploredGoalPct_;
+  double exploreBoundHalfExtent_;
+  double activeGoalX_, activeGoalY_;
   std::string global_frame_;
   std::string robot_base_frame_;
   std::string occupancyGridTopic_;
   std::string costMapTopic_;
+  bool useCostmap_;
   bool shouldStop_, initRotate_, shouldResetAll_, shouldPauseWandering_;
   bool enableInitialRotation_;
+  bool resetHistoryOnPause_;
+  bool returningHome_;
+  bool manualGoalActive_;
+  rclcpp::Time retryWaitUntil_;
 };
 
 #endif  // WANDERING_APP__WANDERINGMAPPER_H_

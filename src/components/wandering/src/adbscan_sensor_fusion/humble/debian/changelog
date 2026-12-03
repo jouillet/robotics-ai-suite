@@ -1,3 +1,16 @@
+ros-humble-adbscan-sensor-fusion (0.1.0-3) UNRELEASED; urgency=low
+
+  * Add 360-degree LaserScan projection, floor-band RANSAC filtering, and
+    ground-plane height normalization for Unitree G1 3D LiDAR clouds.
+
+ -- ECI Maintainer <eci-maintainer@intel.com>  Fri, 13 Nov 2026 10:30:00 -0700
+
+ros-humble-adbscan-sensor-fusion (0.1.0-2) UNRELEASED; urgency=low
+
+  * Add Ubuntu 26.04 (Resolute) / ROS 2 Lyrical build and packaging support.
+
+ -- ECI Maintainer <eci-maintainer@intel.com>  Tue, 10 Nov 2026 13:00:00 -0700
+
 ros-humble-adbscan-sensor-fusion (0.1.0-1) UNRELEASED; urgency=low
 
   * Initial package release.

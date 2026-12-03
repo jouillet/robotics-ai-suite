@@ -22,6 +22,7 @@ if("$ENV{ROS_DISTRO}" STRLESS "humble")
 endif()
 
 find_package(ament_cmake REQUIRED)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 find_package(ament_cmake_gtest REQUIRED)
 find_package(ament_lint_auto REQUIRED)
 find_package(cv_bridge REQUIRED)
@@ -47,6 +48,11 @@ include_directories(
   ${CMAKE_CURRENT_SOURCE_DIR}/src/fast_mapping_lib
   ${CMAKE_CURRENT_SOURCE_DIR}/src/fast_mapping_lib/se
 )
+
+# message_filters >= 7 (Lyrical) only accepts rclcpp::QoS in Subscriber::subscribe()
+if(message_filters_VERSION VERSION_GREATER_EQUAL "7.0.0")
+  add_definitions(-DMESSAGE_FILTERS_RCLCPP_QOS_API)
+endif()
 
 # Supereight conf. option
 add_definitions(-DSE_FIELD_TYPE=OFusion -Wno-unknown-pragmas)
@@ -163,7 +169,6 @@ if(BUILD_TESTING)
   )
 endif()
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 configure_ros_debian_package_with_metadata(
   PACKAGE_NAME "ros-${ROS_DISTRO}-fast-mapping"
   DESCRIPTION "Allen FastMapping, a ROS package for real-time scene modeling from sequential depth images from prerecorded ROS2 bag."

@@ -21,8 +21,12 @@ ROS_DISTRO ?= humble
 # Map ROS_DISTRO to Ubuntu codename
 ifeq ($(ROS_DISTRO),humble)
 	UBUNTU_CODENAME := jammy
-else
+else ifeq ($(ROS_DISTRO),jazzy)
 	UBUNTU_CODENAME := noble
+else ifeq ($(ROS_DISTRO),lyrical)
+	UBUNTU_CODENAME := resolute
+else
+	$(error Unsupported ROS_DISTRO: $(ROS_DISTRO). Supported: humble, jazzy, lyrical)
 endif
 
 UNAME_S := $(shell uname -s)
@@ -112,14 +116,15 @@ test-results:
 
 test-e2e:
 	@# Help: Run E2E functional tests
-	@command -v Xvfb >/dev/null && command -v gm >/dev/null && python3 -c 'import PIL' >/dev/null 2>&1 || { \
+	@command -v pytest >/dev/null || python3 -c 'import pytest' >/dev/null 2>&1 || { \
 		if command -v apt-get >/dev/null && [ "$$(id -u)" -eq 0 ]; then \
-			echo "Installing E2E test dependencies (xvfb, graphicsmagick, python3-pil, python3-pytest)..."; \
-			apt-get update -qq && apt-get install -y --no-install-recommends xvfb graphicsmagick python3-pil python3-pytest; \
+			echo "Installing E2E test dependencies (python3-pytest)..."; \
+			apt-get update -qq && apt-get install -y --no-install-recommends python3-pytest; \
 		fi; \
 	}
+	@mkdir -p "$(ROOT_DIR)/testout"
 	set +u && source /opt/ros/$(ROS_DISTRO)/setup.bash && set -u && \
-	python3 -m pytest src/fast_mapping/tests/ -v
+	python3 -m pytest src/fast_mapping/tests/ -v --junitxml="$(ROOT_DIR)/testout/pytest-e2e.xml"
 
 container-debian-build-deps:
 	@# Help: Generate Debian Build-Depends in container
@@ -226,7 +231,7 @@ source-package:
 	git archive --format=zip -o fast-mapping-$(VERSION).zip HEAD \
 		.bdsignore.all .gitattributes .gitignore CMakeLists.txt Makefile package.xml README.md REUSE.toml \
 		.github/linters dependencies docs include launch LICENSES src tests \
-		humble jazzy
+		humble jazzy lyrical
 
 help:
 	@printf "%-20s %s\n" "Target" "Description"

@@ -82,9 +82,11 @@ TEST_F(FastMappingTest, CheckOcupancyMap2DTest)
   // Try a few times, because the server may not be up yet.
   int i = 30;
 
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node);
   rclcpp::WallRate loop_rate(std::chrono::seconds(1));
   while (!gotOccupancyMap2D && i > 0) {
-    rclcpp::spin_some(node);
+    executor.spin_some();
     loop_rate.sleep();
     i--;
   }
@@ -106,9 +108,11 @@ TEST_F(FastMappingTest, Check3DTest)
   // Try a few times, because the server may not be up yet.
   int i = 30;
 
+  rclcpp::executors::SingleThreadedExecutor executor;
+  executor.add_node(node);
   rclcpp::WallRate loop_rate(std::chrono::seconds(1));
   while (!got3DMap && i > 0) {
-    rclcpp::spin_some(node);
+    executor.spin_some();
     loop_rate.sleep();
     i--;
   }

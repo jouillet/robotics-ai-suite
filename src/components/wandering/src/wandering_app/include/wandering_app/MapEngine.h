@@ -39,11 +39,33 @@ public:
   void mapCallback(const nav_msgs::msg::OccupancyGrid::SharedPtr map);
   bool setRobotPose(const geometry_msgs::msg::PoseStamped pose);
   double getUnexploredPrstg() const;
+  double getFreePrctg() const;
+  double getOccupiedPrctg() const;
   void checkMapCoverage();
   bool getNextGoalCoord(double & x, double & y);
   void resetVisitedMap();
   bool shouldReset();
   bool isMapValid();
+  void setExplorationBounds(double minX, double maxX, double minY, double maxY);
+  void clearExplorationBounds();
+  bool hasExplorationBounds() const;
+  void getExplorationBounds(double & minX, double & maxX, double & minY, double & maxY) const;
+  bool isWithinExplorationBounds(double x, double y) const;
+  bool isCellWithinExplorationBounds(uint32_t i, uint32_t j) const;
+  void unmarkVisitedWorldCoord(double x, double y);
+  uint32_t getMapWidth() const;
+  uint32_t getMapHeight() const;
+  double getMapResolution() const;
+  double getOriginX() const;
+  double getOriginY() const;
+  uint64_t getTotalCells() const;
+  uint32_t getFreeCells() const;
+  uint32_t getOccupiedCells() const;
+  uint32_t getUnexploredCells() const;
+  uint32_t getVisitedCellsCount() const;
+  uint32_t getFrontierCellsCount() const;
+  double getLastSearchMs() const;
+  std::string getLastSearchMethod() const;
 
 private:
   uint8_t moveToNearestUnknownCell(uint32_t & i, uint32_t & j, int thrI, int thrJ);
@@ -53,6 +75,8 @@ private:
   bool getNextFreeCell(uint32_t & i, uint32_t & j);
   bool checkAreaForValue(uint32_t i, uint32_t j, uint32_t range, uint8_t value);
   bool findNextFrontier(uint32_t & i, uint32_t & j);
+  bool findNearestTraversableCell(uint32_t & i, uint32_t & j) const;
+  void markVisitedNeighborhood(uint32_t centerI, uint32_t centerJ, uint32_t radiusCells, bool val);
   bool isTraversable(uint32_t i, uint32_t j) const;
   bool isFrontier(uint32_t i, uint32_t j) const;
   uint32_t countUnknownNeighbours(uint32_t i, uint32_t j) const;
@@ -77,6 +101,12 @@ private:
   uint32_t logRate_;
   uint16_t mapPrintCounter_;
   bool useCostMap_, resetDone_, storeMapToFile_;
+  bool hasBounds_;
+  double boundMinX_, boundMaxX_, boundMinY_, boundMaxY_;
+  uint64_t totalCellsCount_;
+  uint32_t freeCellsCount_, occupiedCellsCount_, unexploredCellsCount_, frontierCellsCount_;
+  double lastSearchMs_;
+  std::string lastSearchMethod_;
   std::string movMethodNames_[MOVEMENTS_COUNT] = {"right", "up", "left", "down"};
   // (0, 1) -right, (0, -1) - left (-1, 0) - up (1, 0) - down
   int directions_[GRID_DIRECTION_COUNT] = {0, 1, -1, 0, 0, -1, 1, 0};

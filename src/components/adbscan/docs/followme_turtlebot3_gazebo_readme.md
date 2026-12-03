@@ -17,6 +17,7 @@ The simulation environment spawns two robots:
 
 ## Supported Distributions and Simulators
 
+- **ROS 2 Lyrical**: Uses **Gazebo Ionic** (`ros_gz_sim`).
 - **ROS 2 Jazzy**: Uses **Gazebo Harmonic** (`ros_gz_sim`).
 - **ROS 2 Humble**: Uses **Gazebo Fortress** / Gazebo Classic.
 

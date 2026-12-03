@@ -1,0 +1,37 @@
+# Copyright (C) 2026 Intel Corporation
+# SPDX-License-Identifier: Apache-2.0
+#
+# Point-cloud fusion parameters for the Unitree G1 (Livox Mid-360 3D LiDAR).
+# Transforms raw Livox Mid-360 points into the pelvis/base_link frame via the
+# factory 3-DOF waist TF chain, crops to the local navigation area, removes the
+# floor plane, and voxel-downsamples before ADBSCAN clustering.
+---
+adbscan_pointcloud_fusion:
+  ros__parameters:
+    target_frame: pelvis
+    scan_topic: /scan
+    cloud_topic: /utlidar/cloud_livox_mid360
+    output_topic: adbscan/points
+    scan_range_cutoff: -1.0
+    min_range: 0.35
+    max_range: 4.50
+    min_z: -1.25
+    max_z: 1.50
+    remove_ground: true
+    ground_distance_threshold: 0.08
+    ground_max_tilt_degrees: 15.0
+    ground_max_z: -0.68
+    normalize_ground_height: true
+    use_voxel_filter: true
+    voxel_leaf_size: 0.05
+    sync_queue_size: 20
+    transform_timeout: 0.25
+    fuse_scan: false
+    fuse_cloud: true
+    publish_scan: true
+    use_current_stamp: true
+    output_scan_topic: /scan
+    scan_min_height: -0.45
+    scan_max_height: 0.80
+    scan_range_min: 0.35
+    scan_range_max: 4.50

@@ -6,7 +6,8 @@
       "object_detection_tutorial",
       "segmentation_realsense_tutorial",
       "yolo_msgs",
-      "yolo"
+      "yolo",
+      "yolo26"
     ],
     "package_components": [
       {
@@ -24,6 +25,10 @@
       {
         "path": "yolo",
         "ros_package": "yolo"
+      },
+      {
+        "path": "yolo26",
+        "ros_package": "yolo26"
       }
     ]
   }

@@ -150,7 +150,7 @@ source install/setup.bash
 To produce Debian packages for deployment on Ubuntu:
 
 ```bash
-# Package for ROS 2 Jazzy or Humble
+# Package for ROS 2 Lyrical, Jazzy, or Humble
 make package ROS_DISTRO=jazzy
 ```
 

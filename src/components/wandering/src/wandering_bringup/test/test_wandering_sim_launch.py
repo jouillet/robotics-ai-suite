@@ -92,12 +92,16 @@ def test_rgbd_launch_exposes_slam_and_sensor_interfaces():
         isinstance(action, Node) and action.node_executable in {"rviz2", "rqt_image_view"}
         for action in map_ready_actions
     )
-    assert module.actions_on_successful_exit(
-        SimpleNamespace(returncode=0), None, cloud_ready_actions
-    ) == cloud_ready_actions
-    assert module.actions_on_successful_exit(
-        SimpleNamespace(returncode=-2), None, cloud_ready_actions
-    ) == []
+    assert (
+        module.actions_on_successful_exit(SimpleNamespace(returncode=0), None, cloud_ready_actions)
+        == cloud_ready_actions
+    )
+    assert (
+        module.actions_on_successful_exit(
+            SimpleNamespace(returncode=-2), None, cloud_ready_actions
+        )
+        == []
+    )
 
     status_messages = [action for action in launch_actions if isinstance(action, LogInfo)]
     assert len(status_messages) == 3

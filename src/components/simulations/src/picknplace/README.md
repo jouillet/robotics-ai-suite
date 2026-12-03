@@ -16,6 +16,7 @@ UR5 robotic arms coordinated through the Nav2 and MoveIt2 stacks.
 | --- | --- | --- |
 | Humble | 22.04 (Jammy) | Fortress (7.x) |
 | Jazzy | 24.04 (Noble) | Harmonic (8.x) |
+| Lyrical | 26.04 (Resolute) | Jetty (10.x) |
 
 ## Installation
 
@@ -27,6 +28,9 @@ sudo apt update && sudo apt install ros-humble-picknplace-simulation
 
 # Jazzy
 sudo apt update && sudo apt install ros-jazzy-picknplace-simulation
+
+# Lyrical
+sudo apt update && sudo apt install ros-lyrical-picknplace-simulation
 ```
 
 ## Running the Demo

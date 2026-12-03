@@ -44,7 +44,10 @@ AI_DEMO_INSTALL_DIR = /opt/ros/$(ROS_DISTRO)/share/pyrealsense2-ai-demo
 
 # pyrealsense2 is only available from PyPI, so tests run in a venv layered on the system packages
 TEST_VENV = $(BUILD_DIR)/test-venv
-TEST_RESULTS_DIR = $(BUILD_DIR)/test-results
+# JUnit results live under build/<component>/test_results so the shared CI workflows collect them
+TEST_RESULTS_DIR = $(BUILD_DIR)/pyrealsense2-ai-demo/test_results
+FUZZ_RESULTS_DIR = $(BUILD_DIR)/fuzz-results
+FUZZ_RUNS ?= 2000000
 
 #----------------------------------------------------------------------------------------------------------------------
 # Docker Settings
@@ -68,7 +71,7 @@ DOCKER_RUN_PARAMS= \
 # Targets
 #----------------------------------------------------------------------------------------------------------------------
 default: demo
-.PHONY: default build test test-e2e package debian-build-deps install-debian-build-deps \
+.PHONY: default build test test-e2e fuzz package debian-build-deps install-debian-build-deps \
 	container-debian-build-deps container-package container-test \
 	license-check lint lint-all lint-python lint-yaml lint-githubactions lint-bash lint-json lint-markdown \
 	image source-package models yolov8_models mobilenet_models demo bash clean help
@@ -100,6 +103,14 @@ test-e2e: $(TEST_VENV)/.ready
 	cd $(ROOT_DIR)/tests/unittest && \
 	PYREALSENSE2_AI_DEMO_SRC=$(AI_DEMO_INSTALL_DIR)/src/pyrealsense2_ai_demo \
 		$(TEST_VENV)/bin/python -m pytest -v --junitxml=$(TEST_RESULTS_DIR)/e2e.xml realsense-d457-ai-demo_pytest.py
+
+fuzz: $(TEST_VENV)/.ready
+	@# Help: Run the atheris fuzzer natively against the package sources
+	$(TEST_VENV)/bin/python -m pip install --quiet atheris
+	mkdir -p $(FUZZ_RESULTS_DIR)
+	cd $(ROOT_DIR) && \
+		$(TEST_VENV)/bin/python tests/fuzzing/realsense-d457-ai-demo_fuzzing.py -atheris_runs=$(FUZZ_RUNS) 2>&1 | \
+		tee $(FUZZ_RESULTS_DIR)/fuzzer.log
 
 package:
 	@# Help: Build Debian packages natively with CPack

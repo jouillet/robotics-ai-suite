@@ -20,7 +20,7 @@ Requires the [prerequisites](../../../workshops/docs/getting-started.md#prerequi
 cd src/components/object-detection/workshop
 workshop launch object-detection            # Jazzy; first launch 10-30 min
 workshop connect object-detection/robotics-ai-suite:npu :custom-device
-workshop connect object-detection/robotics-ai-suite:desktop   # for RViz; needs a local X/Wayland session
+workshop connect object-detection/robotics-ai-suite:desktop   # for the viewer; needs a local X/Wayland session
 workshop run object-detection build-npu-fix                   # Jazzy only, ~30 s; see Known issues
 workshop run object-detection ros-object-detection-gpu
 ```
@@ -30,9 +30,9 @@ For Humble, use `object-detection-humble` in every command.
 ## Actions
 
 | Action | Description |
-|---|---|
+| --- | --- |
 | `build-npu-fix` | Rebuilds `openvino_wrapper_lib` with the SSD NPU fix as an overlay in `~/ov_ws`. Once built, the actions below use it automatically |
-| `ros-object-detection-cpu` / `-gpu` / `-npu` | Tutorial launch with RViz on the selected device |
+| `ros-object-detection-cpu` / `-gpu` / `-npu` | Tutorial launch with `rqt_image_view` on the selected device |
 | `benchmark` | `benchmark_app` latency for the tutorial model on CPU, GPU and NPU, plus NPU busy time |
 | `benchmark-ros` | Headless detection pipeline rate on CPU, GPU and NPU (prints which wrapper library is loaded) |
 
@@ -46,5 +46,7 @@ On Panther Lake (Core Ultra X7 358H), median inference latency is 3.83 ms on CPU
 
 ## Known issues
 
-- **No NPU detections (Jazzy):** with `ros-jazzy-openvino-wrapper-lib` `2025.3.0-0~0.11.0eci10`, the NPU runs inference but the tutorial publishes no detections. The cause is the SSD preprocessing in `ros2_openvino_toolkit`'s `ObjectDetectionSSDModel::updateLayerProperty()`, fixed upstream in [`f6e0f5d`](https://github.com/intel/ros2_openvino_toolkit/commit/f6e0f5d56b8f4720d73f73e9b2379979bf789e83) on branch `mm/ros2-fix-ssd-shape-npu`, which is not yet merged into `ros2` or released in a package. CPU and GPU are not affected. Run `build-npu-fix` to apply the fix (`patches/ssd-npu-fix.patch` is that commit); after that the NPU publishes the same detections as CPU and GPU.
+- **No NPU detections (Jazzy):** with `ros-jazzy-openvino-wrapper-lib` `2025.3.0-0~0.11.0eci10`, the NPU runs inference but the tutorial publishes no detections.
+  The cause is the SSD preprocessing in `ros2_openvino_toolkit`'s `ObjectDetectionSSDModel::updateLayerProperty()`, fixed upstream in [`f6e0f5d`](https://github.com/intel/ros2_openvino_toolkit/commit/f6e0f5d56b8f4720d73f73e9b2379979bf789e83) on branch `mm/ros2-fix-ssd-shape-npu`, which is not yet merged into `ros2` or released in a package.
+  CPU and GPU are not affected. Run `build-npu-fix` to apply the fix (`patches/ssd-npu-fix.patch` is that commit); after that the NPU publishes the same detections as CPU and GPU.
 - `workshop refresh` rebuilds the container and removes `~/ov_ws`. Run `build-npu-fix` again afterwards.

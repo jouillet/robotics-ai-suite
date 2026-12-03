@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.5)
 project(robot_config_plugins)
 
-# Use C++17 for Gazebo Harmonic, C++14 minimum for Fortress
+# Use C++17 for Gazebo Harmonic/Jetty, C++14 minimum for Fortress
 if(NOT CMAKE_CXX_STANDARD)
   set(CMAKE_CXX_STANDARD 17)
 endif()
@@ -21,6 +21,7 @@ if(WIN32)
 endif()
 
 find_package(ament_cmake REQUIRED)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 find_package(builtin_interfaces REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 find_package(rclcpp REQUIRED)
@@ -65,7 +66,26 @@ if(ROS_DISTRO STREQUAL "jazzy")
   )
   
   set(GAZEBO_DEPS "ros_gz" "gz_sim_vendor" "sdformat_vendor" "gz_msgs_vendor")
-  
+
+elseif(ROS_DISTRO STREQUAL "lyrical")
+  # Lyrical: Gazebo Jetty (10.x) with vendor packages and unversioned CMake packages
+  message(STATUS "🔧 Configuring for ROS Lyrical (Ubuntu Resolute + Gazebo Jetty)")
+
+  find_package(ros_gz REQUIRED)
+  find_package(gz_sim_vendor REQUIRED)
+  find_package(sdformat_vendor REQUIRED)
+  find_package(gz_msgs_vendor REQUIRED)
+  find_package(gz-sim REQUIRED)
+  find_package(sdformat REQUIRED)
+  find_package(gz-msgs REQUIRED)
+
+  set(GAZEBO_DEPS "ros_gz" "gz_sim_vendor" "sdformat_vendor" "gz_msgs_vendor")
+  set(GAZEBO_LIBS
+    gz-sim::gz-sim
+    gz-msgs::gz-msgs
+    sdformat::sdformat
+  )
+
 else()
   # Humble: Gazebo Fortress (6.x) with ignition packages
   message(STATUS "🔧 Configuring for ROS Humble (Ubuntu Jammy + Gazebo Fortress)")
@@ -142,7 +162,9 @@ add_library(VacuumToolPlugin SHARED
   src/vacuum_tool_plugin.cpp
 )
 
-if(ROS_DISTRO STREQUAL "jazzy")
+if(ROS_DISTRO STREQUAL "lyrical")
+  target_compile_definitions(VacuumToolPlugin PRIVATE GAZEBO_MAJOR_VERSION=10)
+elseif(ROS_DISTRO STREQUAL "jazzy")
   target_compile_definitions(VacuumToolPlugin PRIVATE GAZEBO_MAJOR_VERSION=8)
 else()
   target_compile_definitions(VacuumToolPlugin PRIVATE GAZEBO_MAJOR_VERSION=7)
@@ -165,7 +187,9 @@ add_library(ConveyorBeltPlugin SHARED
   src/ConveyorBeltPlugin.cpp
 )
 
-if(ROS_DISTRO STREQUAL "jazzy")
+if(ROS_DISTRO STREQUAL "lyrical")
+  target_compile_definitions(ConveyorBeltPlugin PRIVATE GAZEBO_MAJOR_VERSION=10)
+elseif(ROS_DISTRO STREQUAL "jazzy")
   target_compile_definitions(ConveyorBeltPlugin PRIVATE GAZEBO_MAJOR_VERSION=8)
 else()
   target_compile_definitions(ConveyorBeltPlugin PRIVATE GAZEBO_MAJOR_VERSION=7)
@@ -225,7 +249,6 @@ install(
   DESTINATION include
 )
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 configure_ros_debian_package_with_metadata(
   PACKAGE_NAME "ros-${ROS_DISTRO}-robot-config-plugins"
   DESCRIPTION "Clear ROS2 namespace from Gazebo process and vacuum gripper plugin"

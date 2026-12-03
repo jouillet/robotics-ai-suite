@@ -29,7 +29,7 @@ struct fmt::formatter<Eigen::Matrix<Scalar, Rows, Cols>>
   {
     std::stringstream ss;
     ss << m;
-    return format_to(ctx.out(), "{}", ss.str());
+    return fmt::format_to(ctx.out(), "{}", ss.str());
   }
 };
 

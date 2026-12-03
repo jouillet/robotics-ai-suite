@@ -10,11 +10,11 @@ path = [
     "docs/images/*",
     "robotics-project.json",
     ".bandit",
-    "src/relocalization/relocalization_bringup/saved_poses.txt",
-    "src/collab_slam/map/*",
-    "src/collab_slam/nav2_bringup_collab/maps/turtlebot3_world.pgm",
-    "src/collab_slam/nav2_bringup_collab/urdf/turtlebot3_waffle.urdf",
-    "src/collab_slam/nav2_bringup_collab/worlds/*.model",
+    "src/relocalization_bringup/saved_poses.txt",
+    "src/nav2_bringup_collab/map/*",
+    "src/nav2_bringup_collab/maps/turtlebot3_world.pgm",
+    "src/nav2_bringup_collab/urdf/turtlebot3_waffle.urdf",
+    "src/nav2_bringup_collab/worlds/*.model",
     "3rd_party/patches/*/0001-msgs-add-global-Localization-server.patch",
 ]
 SPDX-FileCopyrightText = "2025 Intel Corporation"

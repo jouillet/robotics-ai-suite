@@ -24,6 +24,9 @@ case ${release} in
   "noble")
     ros_version="jazzy"
     ;;
+  "resolute")
+    ros_version="lyrical"
+    ;;
   "*")
     ros_version="jazzy"
     ;;

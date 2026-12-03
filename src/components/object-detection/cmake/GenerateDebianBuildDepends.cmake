@@ -8,6 +8,8 @@ foreach(required_variable IN ITEMS ROS_DISTRO OBJECTDETECTION_SOURCE_DIR OBJECTD
   endif()
 endforeach()
 
+include("${CMAKE_CURRENT_LIST_DIR}/RosDebianPackage.cmake")
+
 file(MAKE_DIRECTORY "${OBJECTDETECTION_BUILD_DEPENDS_OUTPUT_DIR}")
 string(REPLACE "," ";" OBJECTDETECTION_CMAKE_PACKAGES "${OBJECTDETECTION_PACKAGE_COMPONENTS}")
 
@@ -47,6 +49,7 @@ foreach(component IN LISTS OBJECTDETECTION_CMAKE_PACKAGES)
 
   list(REMOVE_DUPLICATES build_dependencies)
   string(REPLACE "\${ROS_DISTRO}" "${ROS_DISTRO}" build_dependencies "${build_dependencies}")
+  string(REPLACE "\${OBJECTDETECTION_OPENVINO_VERSION}" "${OBJECTDETECTION_OPENVINO_VERSION}" build_dependencies "${build_dependencies}")
   string(JOIN ", " build_dependencies_line ${build_dependencies})
   set(control_directory "${OBJECTDETECTION_BUILD_DEPENDS_OUTPUT_DIR}/${component}/debian")
   string(REPLACE "_" "-" debian_component_name "${component}")

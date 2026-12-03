@@ -36,8 +36,13 @@ def test_bridge_exposes_complete_rgbd_contract():
         "/camera/color/image_raw",
         "/camera/color/camera_info",
         "/camera/aligned_depth_to_color/image_raw",
-        "/camera/aligned_depth_to_color/camera_info",
     }
+
+    # gz-transport only honours one subscription per topic per node, so a
+    # parameter_bridge must never bridge the same gz topic twice: the losing
+    # bridge would silently publish nothing on its ROS topic.
+    gz_topics = [entry["gz_topic_name"] for entry in entries]
+    assert len(gz_topics) == len(set(gz_topics))
 
 
 def test_rgbd_bridge_uses_standard_optical_frame_rotation():

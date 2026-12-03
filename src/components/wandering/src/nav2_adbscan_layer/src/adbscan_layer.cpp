@@ -24,8 +24,10 @@
 
 #include "nav2_costmap_2d/costmap_math.hpp"
 #include "pluginlib/class_list_macros.hpp"
-#include "tf2/utils.h"
+#include "tf2/LinearMath/Transform.hpp"
+#include "tf2/utils.hpp"
 #include "tf2_geometry_msgs/tf2_geometry_msgs.hpp"
+#include "tf2_ros/buffer_interface.hpp"
 
 using nav2_costmap_2d::LETHAL_OBSTACLE;
 using nav2_costmap_2d::NO_INFORMATION;
@@ -33,6 +35,15 @@ using rcl_interfaces::msg::ParameterType;
 
 namespace nav2_adbscan_layer
 {
+
+namespace
+{
+// Upper bound on queued ObstacleArray messages. Only the most recent
+// detections matter (the cache re-marks them every cycle), so a backlog
+// accumulated while the costmap is not updating (e.g. before activation)
+// must not inflate the first updateBounds() cycle.
+constexpr size_t kMaxQueueSize = 10;
+}  // namespace
 
 void ADBScanLayer::onInitialize()
 {
@@ -43,20 +54,32 @@ void ADBScanLayer::onInitialize()
   logger_ = node->get_logger();
   clock_ = node->get_clock();
 
-  declareParameter("enabled", rclcpp::ParameterValue(true));
-  declareParameter("obstacle_topic", rclcpp::ParameterValue(std::string("obstacle_array")));
-  declareParameter("default_obstacle_frame", rclcpp::ParameterValue(std::string("base_link")));
-  declareParameter("time_to_live", rclcpp::ParameterValue(0.5));
-  declareParameter("footprint_padding", rclcpp::ParameterValue(0.05));
-  declareParameter("min_mark_radius", rclcpp::ParameterValue(0.04));
-  declareParameter("max_obstacle_extent", rclcpp::ParameterValue(2.5));
-  declareParameter("max_detection_distance", rclcpp::ParameterValue(6.0));
-  declareParameter("transform_tolerance", rclcpp::ParameterValue(0.2));
-  declareParameter("combination_method", rclcpp::ParameterValue(1));
+  // Layer::declareParameter() is no longer provided by Nav2 on Lyrical.
+  const auto declare_layer_parameter =
+    [this, &node](const std::string & param_name, const rclcpp::ParameterValue & value) {
+      const std::string full_name = name_ + "." + param_name;
+      if (!node->has_parameter(full_name)) {
+        node->declare_parameter(full_name, value);
+      }
+    };
+
+  declare_layer_parameter("enabled", rclcpp::ParameterValue(true));
+  declare_layer_parameter("obstacle_topic", rclcpp::ParameterValue(std::string("obstacle_array")));
+  declare_layer_parameter(
+    "default_obstacle_frame", rclcpp::ParameterValue(std::string("base_link")));
+  declare_layer_parameter("fallback_fixed_frame", rclcpp::ParameterValue(std::string("odom")));
+  declare_layer_parameter("time_to_live", rclcpp::ParameterValue(0.5));
+  declare_layer_parameter("footprint_padding", rclcpp::ParameterValue(0.05));
+  declare_layer_parameter("min_mark_radius", rclcpp::ParameterValue(0.04));
+  declare_layer_parameter("max_obstacle_extent", rclcpp::ParameterValue(2.5));
+  declare_layer_parameter("max_detection_distance", rclcpp::ParameterValue(6.0));
+  declare_layer_parameter("transform_tolerance", rclcpp::ParameterValue(0.2));
+  declare_layer_parameter("combination_method", rclcpp::ParameterValue(1));
 
   node->get_parameter(name_ + "." + "enabled", enabled_);
   node->get_parameter(name_ + "." + "obstacle_topic", obstacle_topic_);
   node->get_parameter(name_ + "." + "default_obstacle_frame", default_obstacle_frame_);
+  node->get_parameter(name_ + "." + "fallback_fixed_frame", fallback_fixed_frame_);
   node->get_parameter(name_ + "." + "time_to_live", time_to_live_);
   node->get_parameter(name_ + "." + "footprint_padding", footprint_padding_);
   node->get_parameter(name_ + "." + "min_mark_radius", min_mark_radius_);
@@ -75,8 +98,14 @@ void ADBScanLayer::onInitialize()
   current_ = true;
 
   rclcpp::QoS qos = rclcpp::SensorDataQoS();
+#if __has_include("nav2_ros_common/lifecycle_node.hpp")
+  // nav2::LifecycleNode (Lyrical) takes the callback before the QoS.
+  sub_ = node->create_subscription<nav2_dynamic_msgs::msg::ObstacleArray>(
+    obstacle_topic_, std::bind(&ADBScanLayer::obstacleCallback, this, std::placeholders::_1), qos);
+#else
   sub_ = node->create_subscription<nav2_dynamic_msgs::msg::ObstacleArray>(
     obstacle_topic_, qos, std::bind(&ADBScanLayer::obstacleCallback, this, std::placeholders::_1));
+#endif
   parameter_callback_handle_ = node->add_on_set_parameters_callback(
     std::bind(&ADBScanLayer::onParametersSet, this, std::placeholders::_1));
 
@@ -89,6 +118,9 @@ void ADBScanLayer::onInitialize()
 void ADBScanLayer::obstacleCallback(const nav2_dynamic_msgs::msg::ObstacleArray::SharedPtr msg)
 {
   std::lock_guard<std::recursive_mutex> lock(mutex_);
+  if (queue_.size() >= kMaxQueueSize) {
+    queue_.erase(queue_.begin());
+  }
   queue_.push_back(msg);
 }
 
@@ -109,7 +141,9 @@ rcl_interfaces::msg::SetParametersResult ADBScanLayer::onParametersSet(
 
   for (const auto & parameter : parameters) {
     const std::string & name = parameter.get_name();
-    if (name == name_ + ".obstacle_topic" || name == name_ + ".default_obstacle_frame") {
+    if (
+      name == name_ + ".obstacle_topic" || name == name_ + ".default_obstacle_frame" ||
+      name == name_ + ".fallback_fixed_frame") {
       result.reason = name + " can only be changed while the layer is reinitialized";
       return result;
     }
@@ -183,26 +217,91 @@ void ADBScanLayer::ingestQueuedMessages(const rclcpp::Time & now)
     std::string source_frame =
       msg->header.frame_id.empty() ? default_obstacle_frame_ : msg->header.frame_id;
     rclcpp::Time stamp(msg->header.stamp, now.get_clock_type());
-    const bool use_latest = (stamp.nanoseconds() == 0);
+
+    // Resolve the transform once per message and never wait on TF: this runs
+    // on the costmap update thread while holding the layer lock, so a blocking
+    // lookup here stalls the whole costmap (and its activation). When the
+    // exact stamp is not resolvable yet (e.g. a low-rate map->odom published
+    // by the SLAM backend), compose the newest available global->fixed
+    // transform (slowly varying SLAM correction) with the exact-stamp
+    // fixed->source transform (high-rate odometry) so obstacle placement does
+    // not lag robot motion; marking with a fully stale robot pose would leave
+    // a phantom obstacle trail behind a moving robot.
+    const bool needs_transform = (source_frame != global_frame_);
+    geometry_msgs::msg::TransformStamped transform;
+    if (needs_transform) {
+      bool have_transform = false;
+      try {
+        transform = tf_->lookupTransform(
+          global_frame_, source_frame, tf2_ros::fromRclcpp(stamp), tf2::durationFromSec(0.0));
+        have_transform = true;
+      } catch (const tf2::ExtrapolationException &) {
+        // Fall through to the composed fallback below.
+      } catch (const tf2::TransformException & ex) {
+        RCLCPP_DEBUG(
+          logger_, "ADBScanLayer: dropping obstacle message, TF %s->%s failed: %s",
+          source_frame.c_str(), global_frame_.c_str(), ex.what());
+        continue;
+      }
+
+      if (!have_transform) {
+        try {
+          const geometry_msgs::msg::TransformStamped global_from_fixed =
+            tf_->lookupTransform(global_frame_, fallback_fixed_frame_, tf2::TimePointZero);
+
+          // Reject a fallback transform that lags the detection by more than
+          // the configured tolerance (e.g. the TF source stopped publishing).
+          const rclcpp::Time tf_stamp(global_from_fixed.header.stamp, now.get_clock_type());
+          if ((stamp - tf_stamp) > rclcpp::Duration::from_seconds(transform_tolerance_)) {
+            RCLCPP_DEBUG(
+              logger_,
+              "ADBScanLayer: dropping obstacle message, latest TF %s->%s is %.2fs older than "
+              "the detection (tolerance %.2fs)",
+              fallback_fixed_frame_.c_str(), global_frame_.c_str(), (stamp - tf_stamp).seconds(),
+              transform_tolerance_);
+            continue;
+          }
+
+          geometry_msgs::msg::TransformStamped fixed_from_source;
+          try {
+            fixed_from_source = tf_->lookupTransform(
+              fallback_fixed_frame_, source_frame, tf2_ros::fromRclcpp(stamp),
+              tf2::durationFromSec(0.0));
+          } catch (const tf2::ExtrapolationException &) {
+            // The stamp can be marginally newer than the latest odometry
+            // sample; the newest transform is accurate enough at that rate.
+            fixed_from_source =
+              tf_->lookupTransform(fallback_fixed_frame_, source_frame, tf2::TimePointZero);
+          }
+
+          tf2::Transform t_global_fixed;
+          tf2::Transform t_fixed_source;
+          tf2::fromMsg(global_from_fixed.transform, t_global_fixed);
+          tf2::fromMsg(fixed_from_source.transform, t_fixed_source);
+          transform.header.frame_id = global_frame_;
+          transform.header.stamp = stamp;
+          transform.child_frame_id = source_frame;
+          transform.transform = tf2::toMsg(t_global_fixed * t_fixed_source);
+        } catch (const tf2::TransformException & ex) {
+          RCLCPP_DEBUG(
+            logger_, "ADBScanLayer: dropping obstacle message, TF %s->%s via %s failed: %s",
+            source_frame.c_str(), global_frame_.c_str(), fallback_fixed_frame_.c_str(), ex.what());
+          continue;
+        }
+      }
+    }
 
     for (const auto & ob : msg->obstacles) {
       geometry_msgs::msg::PointStamped in;
       in.header.frame_id = source_frame;
-      in.header.stamp = use_latest ? rclcpp::Time(0, 0, now.get_clock_type()) : stamp;
+      in.header.stamp = stamp;
       in.point = ob.position;
 
       geometry_msgs::msg::PointStamped out;
-      if (source_frame == global_frame_) {
+      if (!needs_transform) {
         out = in;
       } else {
-        try {
-          tf_->transform(in, out, global_frame_, tf2::durationFromSec(transform_tolerance_));
-        } catch (const tf2::TransformException & ex) {
-          RCLCPP_DEBUG(
-            logger_, "ADBScanLayer: dropping obstacle, TF %s->%s failed: %s", source_frame.c_str(),
-            global_frame_.c_str(), ex.what());
-          continue;
-        }
+        tf2::doTransform(in, out, transform);
       }
 
       // ADBSCAN is intended to report object-sized clusters. Reject a merged
@@ -225,7 +324,17 @@ void ADBScanLayer::ingestQueuedMessages(const rclcpp::Time & now)
       tracked.radius = radius;
       tracked.expiry = now + ttl;
 
-      cache_[uuidToKey(ob.uuid.uuid)] = tracked;
+      // Spatial deduplication: if an existing cached obstacle is within 0.12 m,
+      // refresh it in place instead of accumulating duplicate random UUIDs at 10 Hz.
+      std::string target_key = uuidToKey(ob.uuid.uuid);
+      for (const auto & existing : cache_) {
+        if (std::hypot(existing.second.wx - tracked.wx, existing.second.wy - tracked.wy) < 0.12) {
+          target_key = existing.first;
+          tracked.radius = std::max(tracked.radius, existing.second.radius);
+          break;
+        }
+      }
+      cache_[target_key] = tracked;
     }
   }
   queue_.clear();

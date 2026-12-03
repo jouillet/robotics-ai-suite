@@ -24,9 +24,10 @@ PACKAGE_VERSION_SUFFIX ?=
 PACKAGE_OUTPUT_DIR = $(ROOT_DIR)/build/debian-packages/packages
 BUILD_DEPENDS_OUTPUT_DIR = $(ROOT_DIR)/build/debian-build-deps
 MISSING_BUILD_DEPENDENCIES_FILE = $(BUILD_DEPENDS_OUTPUT_DIR)/missing-dependencies.txt
+TEST_RESULTS_DIR = $(ROOT_DIR)/build/benchmark-framework/test_results
 
 .DEFAULT_GOAL := help
-.PHONY: help package debian-build-deps install-debian-build-deps
+.PHONY: help package debian-build-deps install-debian-build-deps test test-e2e
 
 package:
 	@# Help: Build Debian package on the host with CMake + CPack (produces ros-<distro>-benchmark-framework_*.deb)
@@ -47,6 +48,22 @@ debian-build-deps:
 		-DBENCHMARK_SOURCE_DIR=$(COMPONENT_DIR) \
 		-DBENCHMARK_BUILD_DEPENDS_OUTPUT_DIR=$(BUILD_DEPENDS_OUTPUT_DIR) \
 		-P $(ROOT_DIR)/cmake/GenerateDebianBuildDepends.cmake
+
+test:
+	@# Help: Run unit tests and KPI regression checks with pytest via uv
+	@command -v uv >/dev/null 2>&1 || curl -LsSf https://astral.sh/uv/install.sh | sh
+	@export PATH="$$HOME/.local/bin:$$PATH"; \
+	cd $(COMPONENT_DIR) && \
+	{ uv sync --group intel || true; } && \
+	mkdir -p $(TEST_RESULTS_DIR) && \
+	uv run pytest tests/ -v --junitxml=$(TEST_RESULTS_DIR)/pytest-results.xml && \
+	python3 src/compare_kpi.py --baseline tests/fixtures/baseline/kpi.json --current tests/fixtures/baseline/kpi.json --threshold 5.0 && \
+	python3 src/compare_kpi.py --baseline tests/fixtures/baseline/kpi_level2.json --current tests/fixtures/baseline/kpi_level2.json --threshold 5.0
+
+test-e2e:
+	@# Help: Run the e2e suite against the installed Debian package (installs python3-pytest if missing)
+	@python3 -c "import pytest" >/dev/null 2>&1 || { apt-get update && apt-get install -y python3-pytest; }
+	$(MAKE) -C $(COMPONENT_DIR) ROS_DISTRO=$(ROS_DISTRO) test-e2e
 
 install-debian-build-deps: debian-build-deps
 	@# Help: Install generated Debian Build-Depends with APT

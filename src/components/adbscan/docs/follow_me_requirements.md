@@ -6,7 +6,7 @@ SPDX-License-Identifier: Apache-2.0
 
 # Follow-Me Requirements
 
-Install ROS 2 Jazzy (Gazebo Harmonic) or Humble (Gazebo Fortress) with
+Install ROS 2 Lyrical (Gazebo Ionic), Jazzy (Gazebo Harmonic), or Humble (Gazebo Fortress) with
 `ros_gz_sim`, `ros_gz_bridge`, `turtlebot3_gazebo`, `rclpy`, and the ROS message
 dependencies declared in the package manifests. The full simulation cannot
 start without `turtlebot3_gazebo`; verify availability with:

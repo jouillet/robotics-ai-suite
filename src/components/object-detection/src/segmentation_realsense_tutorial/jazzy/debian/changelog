@@ -1,3 +1,36 @@
+ros-jazzy-segmentation-realsense-tutorial (2.3-9) noble; urgency=low
+
+  * Depend on ros-jazzy-openvino-node (>= 2026.5.0), built with OpenVINO
+    2026.5.0. It also provides the Python venv package that the model
+    export needs, so this package no longer depends on python3-venv.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Wed, 02 Dec 2026 00:00:00 +0000
+
+ros-jazzy-segmentation-realsense-tutorial (2.3-8) noble; urgency=low
+
+  * Add a viewer launch argument: rqt (default) shows the annotated image in
+    rqt_image_view, rviz2 starts RViz as before, and none starts no viewer.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Wed, 25 Nov 2026 00:00:00 +0000
+
+ros-jazzy-segmentation-realsense-tutorial (2.3-7) noble; urgency=low
+
+  * Use the ROS 2 OpenVINO toolkit 1.1.0: depend on
+    ros-jazzy-openvino-node (>= 1.1.0).
+  * Look for the models in OPENVINO_TOOLKIT_DIR, ~/.local/share/openvino_toolkit
+    and /opt/openvino_toolkit, and fetch a missing model at launch with
+    setup_models.sh of openvino_node.
+  * Publish the results on /ros2_openvino_toolkit/segmented_objects
+    (was segmented_obejcts).
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 24 Nov 2026 00:00:00 +0000
+
+ros-jazzy-segmentation-realsense-tutorial (2.3-6) noble; urgency=low
+
+  * Add Ubuntu 26.04 (Resolute) / ROS 2 Lyrical build and packaging support.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 10 Nov 2026 13:00:00 -0700
+
 ros-jazzy-segmentation-realsense-tutorial (2.3-5) noble; urgency=low
 
   * Add a headless launch argument (default auto: when no display is

@@ -7,14 +7,15 @@
 cmake_minimum_required(VERSION 3.5)
 project(followme_turtlebot3_gazebo)
 
-# This package supports both ROS2 distributions with modern Gazebo:
+# This package supports ROS2 distributions with modern Gazebo:
 # - Humble: Gazebo Fortress on Ubuntu 22.04  
 # - Jazzy: Gazebo Harmonic on Ubuntu 24.04
+# - Lyrical: Gazebo Ionic on Ubuntu 26.04
 if(DEFINED ENV{ROS_DISTRO})
-  if("$ENV{ROS_DISTRO}" STREQUAL "humble" OR "$ENV{ROS_DISTRO}" STREQUAL "jazzy")
+  if("$ENV{ROS_DISTRO}" STREQUAL "humble" OR "$ENV{ROS_DISTRO}" STREQUAL "jazzy" OR "$ENV{ROS_DISTRO}" STREQUAL "lyrical")
     message(STATUS "Building ${PROJECT_NAME} for ROS2 $ENV{ROS_DISTRO}")
   else()
-    message(STATUS "Skipping ${PROJECT_NAME} for ROS2 $ENV{ROS_DISTRO} - only supported on Humble and Jazzy")
+    message(STATUS "Skipping ${PROJECT_NAME} for ROS2 $ENV{ROS_DISTRO} - only supported on Humble, Jazzy, and Lyrical")
     return()
   endif()
 endif()
@@ -34,6 +35,7 @@ endif()
 # Find ament packages and libraries for ament and system dependencies
 # ##############################################################################
 find_package(ament_cmake REQUIRED)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 
 # Use different Gazebo packages based on ROS distro:
 # Humble: Gazebo Fortress (ros-gz-*) 
@@ -106,7 +108,6 @@ ament_export_dependencies(tf2)
 
 ament_package()
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 configure_ros_debian_package_with_metadata(
   PACKAGE_NAME "ros-${ROS_DISTRO}-followme-turtlebot3-gazebo"
   DESCRIPTION "Follow-me turtlebot3 gazebo simulation package"

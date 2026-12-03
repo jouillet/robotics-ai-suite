@@ -15,9 +15,21 @@
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/point_cloud.hpp>
 #include <geometry_msgs/msg/point32.h>
+#if __has_include(<tf2_ros/transform_broadcaster.hpp>)
+#include <tf2_ros/transform_broadcaster.hpp>
+#else
 #include <tf2_ros/transform_broadcaster.h>
+#endif
+#if __has_include(<tf2/transform_datatypes.hpp>)
+#include <tf2/transform_datatypes.hpp>
+#else
 #include <tf2/transform_datatypes.h>
+#endif
+#if __has_include(<tf2_ros/transform_listener.hpp>)
+#include <tf2_ros/transform_listener.hpp>
+#else
 #include <tf2_ros/transform_listener.h>
+#endif
 
 #ifdef PRE_ROS_HUMBLE
 #include <tf2_eigen/tf2_eigen.h>
@@ -186,7 +198,11 @@ Server::Server(
     "tracker2server",
     std::bind(
       &Server::service_message_callback, this, std::placeholders::_1, std::placeholders::_2),
+#ifdef PRE_ROS_HUMBLE
     tracker2server_qos.get_rmw_qos_profile());
+#else
+    tracker2server_qos);
+#endif
 
   std::this_thread::sleep_for(std::chrono::milliseconds(500));
   spdlog::info("Created Server node successfully!");

@@ -38,6 +38,9 @@ if(BUILD_TESTING)
   ament_add_pytest_test(test_wandering_jackal_launches
     test/test_wandering_jackal_launches.py
   )
+  ament_add_pytest_test(test_wandering_g1_launch
+    test/test_wandering_g1_launch.py
+  )
   ament_add_pytest_test(test_rgbd_sim_assets
     test/test_rgbd_sim_assets.py
   )
@@ -61,11 +64,13 @@ configure_ros_debian_package_with_metadata(
     "build-essential"
     "ninja-build"
     "ros-${ROS_DISTRO}-ament-cmake"
+    "ros-${ROS_DISTRO}-nav2-common"
   DEPENDS
     "ros-${ROS_DISTRO}-adbscan-sensor-fusion"
     "ros-${ROS_DISTRO}-nav2-adbscan-layer"
     "ros-${ROS_DISTRO}-adbscan-ros2"
     "ros-${ROS_DISTRO}-nav2-bringup"
+    "ros-${ROS_DISTRO}-nav2-common"
     "ros-${ROS_DISTRO}-nav2-rviz-plugins"
     "ros-${ROS_DISTRO}-nav2-dynamic-msgs"
     "ros-${ROS_DISTRO}-rqt-image-view"
@@ -84,4 +89,8 @@ configure_ros_debian_package_with_metadata(
     "ros-${ROS_DISTRO}-clearpath-platform"
     "ros-${ROS_DISTRO}-clearpath-robot"
     "ros-${ROS_DISTRO}-clearpath-sensors"
+    "ros-${ROS_DISTRO}-pointcloud-to-laserscan"
+    "ros-${ROS_DISTRO}-humanoid-follow-me-description"
+    "ros-${ROS_DISTRO}-humanoid-follow-me-robot"
+    "ros-${ROS_DISTRO}-humanoid-follow-me-operator"
 )

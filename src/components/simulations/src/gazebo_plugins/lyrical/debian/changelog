@@ -1,0 +1,42 @@
+ros-lyrical-robot-config-plugins (3.6-6) resolute; urgency=medium
+
+  * Add Ubuntu 26.04 (Resolute) / ROS 2 Lyrical build and packaging support.
+  * Build against Gazebo Jetty on Lyrical and register an unversioned
+    gz::sim::systems::ConveyorBeltPlugin alias.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 10 Nov 2026 13:00:00 -0700
+
+ros-lyrical-robot-config-plugins (3.6-5) resolute; urgency=medium
+
+  * Set CMAKE_INSTALL_PREFIX to /opt/ros/<distro> during Debian packaging.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 03 Nov 2026 00:00:00 +0000
+
+ros-lyrical-robot-config-plugins (3.6-4) resolute; urgency=medium
+
+  * Migrate Debian packaging metadata to CMake/CPACK; remove legacy debian
+    control/rules flow.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Thu, 01 Oct 2026 00:00:00 +0000
+
+ros-lyrical-robot-config-plugins (3.6-3) resolute; urgency=medium
+
+  * Fix CMake link-time errors: add find_package for gz-sim8, gz-msgs10,
+    sdformat14, and Protobuf; use correct imported targets for Jazzy vendor
+    packages; fix GAZEBO_LIBS vs IGNITION_LIBS variable name for Humble.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 22 Apr 2026 00:00:00 +0000
+
+ros-lyrical-robot-config-plugins (3.6-2) resolute; urgency=high
+
+  * Enhance vacuum tool plugin for Gazebo Harmonic compatibility.
+  * Refactor vacuum gripper plugin headers and improve joint management.
+  * Update conveyor belt plugin for Gazebo Harmonic.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Wed, 25 Feb 2026 00:00:00 +0000
+
+ros-lyrical-robot-config-plugins (3.6-1) resolute; urgency=high
+
+  * Initial release.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Wed, 24 Sep 2025 11:13:40 +0200

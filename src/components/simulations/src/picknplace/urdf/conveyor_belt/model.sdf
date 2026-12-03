@@ -209,7 +209,7 @@
     <static>0</static>
     <allow_auto_disable>1</allow_auto_disable>
     
-    <plugin filename="libConveyorBeltPlugin.so" name="gz::sim::v8::systems::ConveyorBeltPlugin">
+    <plugin filename="libConveyorBeltPlugin.so" name="gz::sim::systems::ConveyorBeltPlugin">
       <max_velocity>0.120</max_velocity>
       <publish_rate>1000</publish_rate>
       <joint_name>belt_joint</joint_name>

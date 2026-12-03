@@ -36,6 +36,7 @@ Prepare the target system following the [official documentation](https://develop
 The package source is located in `src/pyrealsense2-ai-demo`. Debian packages are built natively with CPack.
 Install the declared build dependencies, then export the `ROS_DISTRO` env variable to the desired platform and run `make package`.
 After the build process successfully finishes, built packages will be available in `build/debian-packages/packages`.
+Supported `ROS_DISTRO` values are `humble` (Ubuntu 22.04), `jazzy` (Ubuntu 24.04), and `lyrical` (Ubuntu 26.04).
 The following commands are an example for the `Humble` distribution.
 
 ```bash
@@ -83,6 +84,12 @@ If Ubuntu 24.04 with Jazzy is used, then run
 
 ```bash
 source /opt/ros/jazzy/setup.bash
+```
+
+If Ubuntu 26.04 with Lyrical is used, then run
+
+```bash
+source /opt/ros/lyrical/setup.bash
 ```
 
 Finally, install the Debian package that was built via `make package`:

@@ -3,7 +3,6 @@
 
 #include <memory>
 #include "gtest/gtest.h"
-#include "nav2_util/lifecycle_node.hpp"
 #include "its_planner/its_planner.hpp"
 #include "rclcpp/rclcpp.hpp"
 
@@ -17,7 +16,7 @@ RclCppFixture g_rclcppfixture;
 
 TEST(ITSPlannerTest, testDynamicParameter)
 {
-  auto node = std::make_shared<rclcpp_lifecycle::LifecycleNode>("ITSPlannerTest");
+  auto node = std::make_shared<its_planner::ITSPlanner::Nav2LifecycleNode>("ITSPlannerTest");
   auto costmap = std::make_shared<nav2_costmap_2d::Costmap2DROS>("global_costmap");
   costmap->on_configure(rclcpp_lifecycle::State());
   auto planner = std::make_unique<its_planner::ITSPlanner>();

@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Documentation
 
-Comprehensive documentation on this component is available here: [dev guide](https://developer.robotics.intel.com/development-stack/components/navigation/collaborative-slam/).
+Comprehensive documentation on this component is available here: [dev guide](https://developer.robotics.intel.com/development-stack/components/optimized_solutions/collaborative-slam/).
 
 ## Overview
 
@@ -73,7 +73,7 @@ Refer to [this paper](https://arxiv.org/abs/2102.03228) for more explanation of 
 
 Prepare the target system following the [official documentation](https://developer.robotics.intel.com/development-stack/platform_foundation/getting_started/).
 
-We support Ubuntu 22.04 with [ROS 2 Humble](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debians.html) and Ubuntu 24.04 with [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html).
+We support Ubuntu 22.04 with [ROS 2 Humble](https://docs.ros.org/en/humble/Installation/Ubuntu-Install-Debians.html), Ubuntu 24.04 with [ROS 2 Jazzy](https://docs.ros.org/en/jazzy/Installation/Ubuntu-Install-Debs.html), and Ubuntu 26.04 with [ROS 2 Lyrical](https://docs.ros.org/en/lyrical/Installation/Ubuntu-Install-Debs.html).
 
 #### Hardware Requirements
 
@@ -143,7 +143,7 @@ Before building packages or developing locally, generate and install declared De
 
 ```bash
 # Source ROS environment
-source /opt/ros/jazzy/setup.bash   # Or /opt/ros/humble/setup.bash
+source /opt/ros/jazzy/setup.bash   # Or /opt/ros/humble/setup.bash, /opt/ros/lyrical/setup.bash
 
 # Install dependencies via equivs and APT
 make ROS_DISTRO=jazzy install-debian-build-deps
@@ -183,7 +183,7 @@ make clean
 For interactive development, build and test directly with Colcon:
 
 ```bash
-source /opt/ros/jazzy/setup.bash   # Or /opt/ros/humble/setup.bash
+source /opt/ros/jazzy/setup.bash   # Or /opt/ros/humble/setup.bash, /opt/ros/lyrical/setup.bash
 
 # Build ROS packages with Colcon
 make ROS_DISTRO=jazzy build
@@ -253,7 +253,7 @@ Target                    Description
 ------                    -----------
 build                     Build selected ROS packages with Colcon for local development
 check                     Run locally reproducible pre-push checks
-check-ci                  Run package and Colcon validation for Humble and Jazzy
+check-ci                  Run package and Colcon validation for Humble, Jazzy, and Lyrical
 clean                     Remove local build, install, log, test, and package artifacts
 coverage                  Generate non-gating C++ line and branch coverage reports
 debian-build-deps         Generate Debian Build-Depends control files without configuring components

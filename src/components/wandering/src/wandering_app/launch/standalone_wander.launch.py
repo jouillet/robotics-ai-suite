@@ -27,7 +27,18 @@ def generate_launch_description():
         package="tf2_ros",
         executable="static_transform_publisher",
         name="camera_tf",
-        arguments=["0", "0", "0", "0", "0", "0", "base_link", "camera_link"],
+        arguments=[
+            "--x",
+            "0",
+            "--y",
+            "0",
+            "--z",
+            "0",
+            "--frame-id",
+            "base_link",
+            "--child-frame-id",
+            "camera_link",
+        ],
         parameters=[{"use_sim_time": False}],
     )
     realsense2_dir = get_package_share_directory("realsense2_camera")

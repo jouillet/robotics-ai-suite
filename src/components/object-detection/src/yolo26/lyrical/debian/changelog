@@ -1,0 +1,13 @@
+ros-lyrical-openvino-yolo26 (2.3-2) resolute; urgency=low
+
+  * Depend on ros-lyrical-openvino-node (>= 2026.5.0), built with OpenVINO
+    2026.5.0. It also provides the Python venv package that the model
+    export needs, so this package no longer depends on python3-venv.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Wed, 02 Dec 2026 00:00:00 +0000
+
+ros-lyrical-openvino-yolo26 (2.3-1) resolute; urgency=low
+
+  * Initial release: metapackage for the YOLO26 pipelines of openvino_node.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 24 Nov 2026 00:00:00 +0000

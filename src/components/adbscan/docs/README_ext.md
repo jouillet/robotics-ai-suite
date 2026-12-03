@@ -45,7 +45,7 @@ The component packages are consolidated under the `src/` directory:
 - `adbscan_core`: Dependency-light, standalone C++ ADBSCAN clustering library (`cluster` and `cluster_frame`) with pluggable neighbor search backends.
 - `adbscan_ros2`: Core ADBSCAN clustering perception node publishing `/obstacle_array`.
 - `adbscan_ros2_follow_me`: Self-contained follow-me tracker and velocity generator.
-- `followme_turtlebot3_gazebo`: Gazebo simulation environments (Harmonic / Fortress).
+- `followme_turtlebot3_gazebo`: Gazebo simulation environments (Ionic / Harmonic / Fortress).
 - `follow_me_interfaces`, `gesture_recognition_pkg`, `speech_recognition_pkg`, and `text_to_speech_pkg`: Experimental interaction packages, not required by the follower.
 
 ## Intel®-Optimized ADBSCAN
@@ -82,6 +82,14 @@ Install the following package with ROS 2 bag files in order to publish point
 cloud data from LIDAR and RealSense camera:
 
 ::::{tab-set}
+:::{tab-item} **Lyrical**
+:sync: lyrical
+
+```bash
+sudo apt install ros-lyrical-bagfile-laser-pointcloud
+```
+
+:::
 :::{tab-item} **Jazzy**
 :sync: jazzy
 
@@ -103,6 +111,15 @@ sudo apt install ros-humble-bagfile-laser-pointcloud
 Run the following commands in a terminal:
 
 ::::{tab-set}
+:::{tab-item} **Lyrical**
+:sync: lyrical
+
+```bash
+source /opt/ros/lyrical/setup.bash
+ros2 bag play --loop /opt/ros/lyrical/share/bagfiles/laser-pointcloud
+```
+
+:::
 :::{tab-item} **Jazzy**
 :sync: jazzy
 
@@ -155,6 +172,17 @@ sudo apt install ./build/debian-packages/packages/*.deb
 Run the node with the `oneapi_kdtree` backend offloaded to GPU:
 
 ::::{tab-set}
+:::{tab-item} **Lyrical**
+:sync: lyrical
+
+```bash
+source /opt/ros/lyrical/setup.bash
+ONEAPI_DEVICE_SELECTOR=level_zero:gpu ros2 run adbscan_ros2 adbscan_sub --ros-args \
+  --params-file /opt/ros/lyrical/share/adbscan_ros2/config/adbscan_sub_RS.yaml \
+  -p core_backend:=oneapi_kdtree
+```
+
+:::
 :::{tab-item} **Jazzy**
 :sync: jazzy
 
@@ -192,6 +220,17 @@ which PCL library is being used.
 Run the node with the CPU baseline backend (`legacy_cpu`):
 
 ::::{tab-set}
+:::{tab-item} **Lyrical**
+:sync: lyrical
+
+```bash
+source /opt/ros/lyrical/setup.bash
+ros2 run adbscan_ros2 adbscan_sub --ros-args \
+  --params-file /opt/ros/lyrical/share/adbscan_ros2/config/adbscan_sub_RS.yaml \
+  -p core_backend:=legacy_cpu
+```
+
+:::
 :::{tab-item} **Jazzy**
 :sync: jazzy
 
@@ -243,6 +282,16 @@ with `oneapi_octree` backend on GPU and display the benchmarking data for
 an average of 5 frames:
 
 ::::{tab-set}
+:::{tab-item} **Lyrical**
+:sync: lyrical
+
+```bash
+ONEAPI_DEVICE_SELECTOR=level_zero:gpu ros2 run adbscan_ros2 adbscan_sub --ros-args \
+  --params-file /opt/ros/lyrical/share/adbscan_ros2/config/adbscan_sub_RS.yaml \
+  -p benchmark_number_of_frames:=5 -p core_backend:=oneapi_octree
+```
+
+:::
 :::{tab-item} **Jazzy**
 :sync: jazzy
 
@@ -365,6 +414,17 @@ you can direct `adbscan_ros2` to run on CPU core 0 which is
 a performance-core (P-core).
 
   ::::{tab-set}
+  :::{tab-item} **Lyrical**
+  :sync: lyrical
+
+  ```bash
+  source /opt/ros/lyrical/setup.bash
+  taskset -c 0 ros2 run adbscan_ros2 adbscan_sub --ros-args \
+    --params-file /opt/ros/lyrical/share/adbscan_ros2/config/adbscan_sub_RS.yaml \
+    -p core_backend:=oneapi_kdtree
+  ```
+
+  :::
   :::{tab-item} **Jazzy**
   :sync: jazzy
 
@@ -394,7 +454,7 @@ a performance-core (P-core).
 This simulation follows a moving guide robot using LiDAR or depth data. Gesture
 and speech integrations are deferred; the follower tracks by default and
 accepts optional activation on `/follow_enabled` (`std_msgs/msg/Bool`).
-This tutorial describes how to launch the demo in `Gazebo` simulator (Gazebo Harmonic on ROS 2 Jazzy, Gazebo Fortress on ROS 2 Humble).
+This tutorial describes how to launch the demo in `Gazebo` simulator (Gazebo Ionic on ROS 2 Lyrical, Gazebo Harmonic on ROS 2 Jazzy, Gazebo Fortress on ROS 2 Humble).
 
 ### Simulation Setup
 
@@ -410,6 +470,15 @@ Autonomous Mobile Robot APT repository. This is the wrapper package which will
 launch all of the dependencies in the backend.
 
 ::::{tab-set}
+:::{tab-item} **Lyrical**
+:sync: lyrical
+
+```bash
+sudo apt update
+sudo apt install ros-lyrical-followme-turtlebot3-gazebo
+```
+
+:::
 :::{tab-item} **Jazzy**
 :sync: jazzy
 
@@ -438,6 +507,14 @@ gesture/audio Python packages.
 Launch the complete Gazebo simulation with 2D LiDAR:
 
 ::::{tab-set}
+:::{tab-item} **Lyrical**
+:sync: lyrical
+
+```bash
+ros2 launch followme_turtlebot3_gazebo follow_me.launch.py
+```
+
+:::
 :::{tab-item} **Jazzy**
 :sync: jazzy
 
@@ -491,6 +568,14 @@ client publishes `false` on `/follow_enabled`.
 Launch the same simulation with simulated RealSense depth sensing:
 
 ::::{tab-set}
+:::{tab-item} **Lyrical**
+:sync: lyrical
+
+```bash
+ros2 launch followme_turtlebot3_gazebo follow_me.launch.py sensor:=realsense
+```
+
+:::
 :::{tab-item} **Jazzy**
 :sync: jazzy
 
@@ -612,6 +697,14 @@ Find a brief description of the parameters in the following list:
   freezes or does not stop, please use the following commands in a terminal:
 
   ::::{tab-set}
+  :::{tab-item} **Lyrical (Gazebo Ionic)**
+  :sync: lyrical
+
+  ```bash
+  sudo killall -9 gz ruby
+  ```
+
+  :::
   :::{tab-item} **Jazzy (Gazebo Harmonic)**
   :sync: jazzy
 
@@ -657,6 +750,15 @@ Deployments can run from the prebuilt Debian packages installed from the
 Robotics AI Dev Kit APT repository:
 
 ::::{tab-set}
+:::{tab-item} **Lyrical**
+:sync: lyrical
+
+```bash
+sudo apt update
+sudo apt install ros-lyrical-adbscan-ros2 ros-lyrical-adbscan-ros2-follow-me
+```
+
+:::
 :::{tab-item} **Jazzy**
 :sync: jazzy
 
@@ -689,6 +791,18 @@ source install/setup.bash
 To launch the follow-me application on a robot platform using Intel RealSense depth sensing, run:
 
 ::::{tab-set}
+:::{tab-item} **Lyrical**
+:sync: lyrical
+
+```bash
+source /opt/ros/lyrical/setup.bash
+# If running from a built workspace:
+# source install/setup.bash
+
+ros2 run adbscan_ros2_follow_me adbscan_sub --ros-args --params-file /opt/ros/lyrical/share/adbscan_ros2_follow_me/config/adbscan_sub_RS.yaml
+```
+
+:::
 :::{tab-item} **Jazzy**
 :sync: jazzy
 
@@ -718,6 +832,15 @@ ros2 run adbscan_ros2_follow_me adbscan_sub --ros-args --params-file /opt/ros/hu
 For 2D LiDAR based tracking:
 
 ::::{tab-set}
+:::{tab-item} **Lyrical**
+:sync: lyrical
+
+```bash
+source /opt/ros/lyrical/setup.bash
+ros2 run adbscan_ros2_follow_me adbscan_sub --ros-args --params-file /opt/ros/lyrical/share/adbscan_ros2_follow_me/config/adbscan_sub_2D.yaml
+```
+
+:::
 :::{tab-item} **Jazzy**
 :sync: jazzy
 

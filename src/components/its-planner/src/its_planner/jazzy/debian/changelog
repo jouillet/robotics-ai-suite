@@ -1,3 +1,21 @@
+ros-jazzy-its-planner (2.3-6) noble; urgency=low
+
+  * Trim unused Debian build dependencies and add APT retries.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Mon, 16 Nov 2026 00:00:00 +0000
+
+ros-jazzy-its-planner (2.3-5) noble; urgency=low
+
+  * Remove robotics-sdk-license runtime package dependency.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Fri, 13 Nov 2026 00:00:00 +0000
+
+ros-jazzy-its-planner (2.3-4) noble; urgency=low
+
+  * Add Ubuntu 26.04 (Resolute) / ROS 2 Lyrical Nav2 1.5 API compatibility and packaging support.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Mon, 09 Nov 2026 00:00:00 +0000
+
 ros-jazzy-its-planner (2.3-3) noble; urgency=low
 
   * Migrate Debian packaging metadata to CMake/CPACK; remove legacy debian control/rules flow.

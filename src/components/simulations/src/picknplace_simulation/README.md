@@ -23,6 +23,7 @@ simulation solution.
 | --- | --- | --- |
 | Humble | 22.04 (Jammy) | Fortress (7.x) |
 | Jazzy | 24.04 (Noble) | Harmonic (8.x) |
+| Lyrical | 26.04 (Resolute) | Jetty (10.x) |
 
 ## Quick Start
 

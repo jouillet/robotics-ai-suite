@@ -1,0 +1,53 @@
+ros-lyrical-realsense2-tutorial-demo (2.3-8) resolute; urgency=medium
+
+  * Add Ubuntu 26.04 (Resolute) / ROS 2 Lyrical build and packaging support.
+  * Declare pytest via extras_require so colcon runs tests with newer setuptools.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 10 Nov 2026 13:00:00 -0700
+
+ros-lyrical-realsense2-tutorial-demo (2.3-7) resolute; urgency=medium
+
+  * Set CMAKE_INSTALL_PREFIX to /opt/ros/<distro> during Debian packaging.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 03 Nov 2026 00:00:00 +0000
+
+ros-lyrical-realsense2-tutorial-demo (2.3-6) resolute; urgency=medium
+
+  * Migrate Debian packaging metadata to CMake/CPACK; remove legacy debian
+    control/rules flow.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Thu, 01 Oct 2026 00:00:00 +0000
+
+ros-lyrical-realsense2-tutorial-demo (2.3-5) resolute; urgency=medium
+
+  * Add camera_type launch argument (usb/gmsl) with a find_cameras.sh helper
+    script to detect which is connected, replacing the old use_sub_camera arg.
+  * Explicitly set rgb_camera.color_profile and depth_module.depth_profile for
+    the D457 GMSL branch to avoid the driver's invalid-resolution fallback.
+  * Add image_transport_overrides.yaml, restricting each raw image topic to
+    its compatible transports (color vs depth). Fixes realsense2_camera_node
+    attaching the color compressor to depth topics and vice versa, which threw
+    continuous conversion errors and caused visible camera stream stutter.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Wed, 19 Aug 2026 00:00:00 +0000
+
+ros-lyrical-realsense2-tutorial-demo (2.3-4) resolute; urgency=medium
+
+  * Add functional launch file structure tests.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 22 Apr 2026 00:00:00 +0000
+
+ros-lyrical-realsense2-tutorial-demo (2.3-3) resolute; urgency=medium
+
+  * Remove deprecated ROS2 Foxy launch files and parameters for PicknPlace
+    demo, support auto start of the simulation
+  * Refactor ConveyorBeltPlugin to streamline ROS node initialization
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Thu, 19 Mar 2026 00:00:00 +0000
+
+ros-lyrical-realsense2-tutorial-demo (2.3-1) resolute; urgency=medium
+
+  * Updated to version 2.3
+  * Built for ROS 2 Jazzy
+
+ -- ECI Maintainer <eci.maintainer@intel.com> Thu, 11 Sep 2025 14:46:55 +0200

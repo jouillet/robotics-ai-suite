@@ -28,6 +28,10 @@ For background information on the TurtleBot3 platform, see the
 Install the `wandering` metapackage for your installed ROS 2 distribution:
 
 ```bash
+# For Lyrical (Ubuntu 26.04):
+sudo apt update
+sudo apt install ros-lyrical-wandering
+
 # For Jazzy (Ubuntu 24.04):
 sudo apt update
 sudo apt install ros-jazzy-wandering

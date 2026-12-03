@@ -50,6 +50,7 @@ graph TD
 3. **Simulation Bridges**:
    - Bi-directional ROS 2 / Gazebo communication bridges translating sensor data, odometry, TF frames, and velocity commands.
 4. **Simulator Compatibility**:
+   - **ROS 2 Lyrical**: Powered by **Gazebo Ionic** (`ros_gz_sim`).
    - **ROS 2 Jazzy**: Powered by **Gazebo Harmonic** (`ros_gz_sim`).
    - **ROS 2 Humble**: Powered by **Gazebo Fortress** (`ros_gz_sim`).
 

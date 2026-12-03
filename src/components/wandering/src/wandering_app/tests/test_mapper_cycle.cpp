@@ -11,7 +11,7 @@
 #include "WanderingMapper.h"
 #include "dummyactionserver.hpp"
 #include "geometry_msgs/msg/transform_stamped.hpp"
-#include "tf2_ros/static_transform_broadcaster.h"
+#include "tf2_ros/static_transform_broadcaster.hpp"
 
 namespace
 {
@@ -85,6 +85,12 @@ TEST(WanderingMapperCycleTest, InitializesAndSubmitsAutonomousGoal)
   EXPECT_EQ(goals.front().pose.header.frame_id, "map");
   EXPECT_GT(goals.front().pose.pose.position.x, 0.0);
   EXPECT_GT(goals.front().pose.pose.position.y, 0.0);
+  // Goal orientation must be a valid unit quaternion facing the approach direction
+  const auto & q = goals.front().pose.pose.orientation;
+  const double expected_yaw =
+    std::atan2(goals.front().pose.pose.position.y - 1.0, goals.front().pose.pose.position.x - 1.0);
+  EXPECT_NEAR(q.z, std::sin(expected_yaw * 0.5), 1e-6);
+  EXPECT_NEAR(q.w, std::cos(expected_yaw * 0.5), 1e-6);
 
   const auto result_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
   while (mapper->isMoving() && std::chrono::steady_clock::now() < result_deadline) {
@@ -92,6 +98,33 @@ TEST(WanderingMapperCycleTest, InitializesAndSubmitsAutonomousGoal)
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
   }
   EXPECT_FALSE(mapper->isMoving());
+
+  // Return to home dispatches initial pose (1.0, 1.0)
+  ASSERT_TRUE(mapper->returnToHome());
+  const auto after_home_goals = mapper->sentGoals();
+  ASSERT_EQ(after_home_goals.size(), 2U);
+  EXPECT_DOUBLE_EQ(after_home_goals.back().pose.pose.position.x, 1.0);
+  EXPECT_DOUBLE_EQ(after_home_goals.back().pose.pose.position.y, 1.0);
+
+  const auto home_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+  while (mapper->isMoving() && std::chrono::steady_clock::now() < home_deadline) {
+    rclcpp::spin_some(mapper);
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+  EXPECT_FALSE(mapper->isMoving());
+}
+
+TEST(WanderingMapperCycleTest, DeclaresConfigurableParameters)
+{
+  auto mapper = std::make_shared<TestableWanderingMapper>();
+  EXPECT_TRUE(mapper->has_parameter("global_frame"));
+  EXPECT_TRUE(mapper->has_parameter("robot_base_frame"));
+  EXPECT_TRUE(mapper->has_parameter("use_costmap"));
+  EXPECT_TRUE(mapper->has_parameter("occupancy_grid_topic"));
+  EXPECT_TRUE(mapper->has_parameter("cost_map_topic"));
+  EXPECT_TRUE(mapper->has_parameter("transform_tolerance"));
+  EXPECT_TRUE(mapper->has_parameter("reset_history_on_pause"));
+  EXPECT_TRUE(mapper->has_parameter("explore_bound_half_extent_m"));
 }
 
 }  // namespace
@@ -107,7 +140,9 @@ int main(int argc, char ** argv)
 
   const int result = RUN_ALL_TESTS();
   rclcpp::shutdown();
+  if (server_thread.joinable()) {
+    server_thread.join();
+  }
   action_server.reset();
-  server_thread.join();
   return result;
 }

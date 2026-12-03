@@ -41,6 +41,8 @@ flowchart TD
 wandering_metapackage/
 ├── CMakeLists.txt
 ├── package.xml
+├── lyrical/
+│   └── debian/changelog
 ├── jazzy/
 │   └── debian/changelog
 └── humble/

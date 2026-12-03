@@ -37,7 +37,10 @@ actions:
     QT_QPA_PLATFORM=xcb ros2 launch object_detection_tutorial openvino_object_detection.launch.py device:=NPU
   # Inference-only latency for the model the ROS node loads; npu_busy_time_us proves NPU work.
   benchmark: |
-    M=/opt/openvino_toolkit/models/convert/public/ssdlite_mobilenet_v2/FP16/ssdlite_mobilenet_v2.xml
+    source /opt/ros/*/setup.bash
+    TOOLKIT=${OPENVINO_TOOLKIT_DIR:-$HOME/.local/share/openvino_toolkit}
+    M=$TOOLKIT/models/convert/public/ssdlite_mobilenet_v2/FP16/ssdlite_mobilenet_v2.xml
+    OPENVINO_TOOLKIT_DIR=$TOOLKIT ros2 run openvino_node setup_models.sh --model $M
     NPU_BUSY=/sys/class/accel/accel0/device/npu_busy_time_us
     for D in CPU GPU NPU; do
       echo "== $D"
@@ -50,11 +53,13 @@ actions:
     source /opt/ros/*/setup.bash
     if [ -f ~/ov_ws/install/setup.bash ]; then source ~/ov_ws/install/setup.bash; fi
     echo "wrapper lib: $(ldd /opt/ros/$ROS_DISTRO/lib/openvino_node/pipeline_with_params | grep -oP '(?<=libopenvino_wrapper_lib.so => )\S+')"
+    TOOLKIT=${OPENVINO_TOOLKIT_DIR:-$HOME/.local/share/openvino_toolkit}
+    OPENVINO_TOOLKIT_DIR=$TOOLKIT ros2 run openvino_node setup_models.sh --model $TOOLKIT/models/convert/public/ssdlite_mobilenet_v2/FP16/ssdlite_mobilenet_v2.xml
     export LD_PRELOAD=/opt/ros/$ROS_DISTRO/lib/libfastcdr.so:/opt/ros/$ROS_DISTRO/lib/libfastrtps.so QT_QPA_PLATFORM=offscreen
     SHARE=/opt/ros/$ROS_DISTRO/share/object_detection_tutorial
     for D in CPU GPU NPU; do
       echo "== $D"
-      sed -e "s/{device}/$D/" -e "s/{ros_distro}/$ROS_DISTRO/g" -e "s/, RViz\]/]/" $SHARE/param/object_detection_pipeline.yaml > /tmp/od-$D.yaml
+      sed -e "s/{device}/$D/" -e "s/{ros_distro}/$ROS_DISTRO/g" -e "s/, RViz\]/]/" -e "s|<OPENVINO_NODE_SHARE>|$TOOLKIT|" $SHARE/param/object_detection_pipeline.yaml > /tmp/od-$D.yaml
       ros2 run openvino_node pipeline_with_params -config /tmp/od-$D.yaml > /tmp/od-$D.log 2>&1 &
       sleep 10
       timeout 12 ros2 topic hz /openvino_toolkit/object/detected_objects | grep "average rate" | tail -1 || true

@@ -1,65 +1,84 @@
 #! /usr/bin/python3
-# Copyright (C) 2025 Intel Corporation
+# Copyright (C) 2025-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
-"""Test to verify FastMapping algorithm handles uninitialized Image messages without crashing."""
+"""Test to verify FastMapping handles empty/malformed Image messages and continues mapping."""
 
-import os
-import subprocess
+import time
 import pytest
+import rclpy
 
 from test_helpers import (
+    OPTICAL_TO_MAP_QUAT,
+    FastMappingTestHarness,
     check_fast_mapping_availability,
+    create_depth_image_bytes,
     start_fast_mapping_node,
     terminate_process_gracefully,
-    wait_for_process_ready
+    wait_for_process_ready,
 )
 
 
 @pytest.fixture(autouse=True)
-def verify_fast_mapping_node():
-    """Check if fast_mapping_node is available via ros2 run."""
+def verify_unhappy_path_context():
+    """Check if fast_mapping_node is available via ros2 run and manage rclpy context."""
     # noqa: E302  # pylint: disable=R0801
     is_available, error_message = check_fast_mapping_availability()
     if not is_available:
         pytest.fail(error_message)
 
-    yield
+    rclpy.init()
+    try:
+        yield
+    finally:
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 # pylint: disable=duplicate-code
 def test_fast_mapping_handles_empty_image_messages():
-    """Test that FastMapping handles uninitialized Image messages without crashing."""
-    # Start fast_mapping_node in background
+    """Test that FastMapping ignores empty/uninitialized Image frames and processes valid ones."""
     fm_process = start_fast_mapping_node()
+    harness = FastMappingTestHarness()
 
     try:
-        # Wait for node to start up
-        wait_for_process_ready(fm_process)
+        assert wait_for_process_ready(fm_process), "fast_mapping_node failed to start"
 
-        # Get the path to the image publisher script relative to this test file
-        test_dir = os.path.dirname(__file__)
-        assets_dir = os.path.join(test_dir, "assets")
-        image_publisher_script = os.path.join(assets_dir, "publish_image_raw_nok.py")
+        # 1. Send synchronized CameraInfo + empty Image (0x0, empty data, invalid encoding)
+        for _ in range(5):
+            stamp = harness.get_clock().now().to_msg()
+            harness.publish_tf(
+                translation=(0.0, 0.0, 0.5),
+                rotation=OPTICAL_TO_MAP_QUAT,
+                stamp=stamp,
+            )
+            harness.publish_camera_frame(
+                depth_bytes=b"",
+                width=0,
+                height=0,
+                encoding="",
+                stamp=stamp,
+            )
+            rclpy.spin_once(harness, timeout_sec=0.05)
+            time.sleep(0.05)
 
-        # Run image publisher that sends empty Image messages and checks if node is alive
-        image_test_process = subprocess.run(
-            ["python3", image_publisher_script],
-            capture_output=True, text=True, timeout=30, cwd=assets_dir, check=False
+        assert fm_process.poll() is None, (
+            "fast_mapping_node crashed on empty synchronized Image message"
         )
 
-        # Check that the image publisher script succeeded and printed "Test passed"
-        # pylint: disable=duplicate-code
-        assert image_test_process.returncode == 0, (
-            f"Image publisher script failed: {image_test_process.stderr}"
+        # 2. Follow up with valid depth frames to verify the worker pipeline is not wedged
+        valid_depth = create_depth_image_bytes(default_depth_mm=1800)
+        mapped = harness.stream_scene_until_mapped(
+            depth_bytes=valid_depth,
+            condition_fn=lambda h: (
+                h.latest_map is not None and 100 in h.latest_map.data
+            ),
         )
-        assert "Test passed" in image_test_process.stdout, (
-            f"Expected 'Test passed' in output: {image_test_process.stdout}"
+        assert mapped, (
+            "fast_mapping_node failed to produce occupancy map after receiving empty Image frames"
         )
-
-        # Verify fast_mapping_node is still running (not crashed)
         assert fm_process.poll() is None, "fast_mapping_node crashed during test"
 
     finally:
-        # Always clean up fast_mapping_node
+        harness.destroy_node()
         terminate_process_gracefully(fm_process)

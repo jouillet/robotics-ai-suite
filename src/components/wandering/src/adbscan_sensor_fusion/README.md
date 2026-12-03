@@ -92,6 +92,7 @@ A reusable C++ library (`libpointcloud_filter.so`) built on PCL:
 | Topic | Type | Description |
 | :--- | :--- | :--- |
 | `adbscan/points` | `sensor_msgs/msg/PointCloud2` | Fused and filtered 3D point cloud expressed in `target_frame`. |
+| `scan` (when `publish_scan:=true`) | `sensor_msgs/msg/LaserScan` | Optional 360° 2D `LaserScan` projected from the filtered 3D cloud in `target_frame`. |
 
 ## Key parameters
 
@@ -103,6 +104,10 @@ A reusable C++ library (`libpointcloud_filter.so`) built on PCL:
 | `output_topic` | `string` | `adbscan/points` | Output topic name for the fused point cloud. |
 | `fuse_scan` | `bool` | `true` | Enable fusing 2D LiDAR scan returns. |
 | `fuse_cloud` | `bool` | `true` | Enable fusing 3D depth point clouds. |
+| `publish_scan` | `bool` | `false` | Project and publish a 360° 2D `LaserScan` from the filtered 3D cloud in `target_frame`. |
+| `output_scan_topic` | `string` | `scan` | Output topic name for the derived `LaserScan` when `publish_scan:=true`. |
+| `scan_min_height` / `scan_max_height` | `double` | `-0.45` / `0.80` | Height slice bounds in `target_frame` (metres) used when projecting the 2D `LaserScan`. |
+| `scan_range_min` / `scan_range_max` | `double` | `0.35` / `12.0` | Radial range bounds (metres) for the derived `LaserScan`. |
 | `scan_range_cutoff` | `double` | `-1.0` | Maximum scan range cutoff in metres (-1.0 preserves sensor max). |
 | `min_x` / `max_x` | `double` | `-.inf` / `.inf` | Spatial cropping boundaries along the X axis in metres. |
 | `min_y` / `max_y` | `double` | `-.inf` / `.inf` | Spatial cropping boundaries along the Y axis in metres. |

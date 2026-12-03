@@ -25,6 +25,7 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 find_package(rclcpp REQUIRED)
 find_package(pcl_conversions REQUIRED)
 find_package(sensor_msgs REQUIRED)
@@ -147,7 +148,6 @@ ENDIF(BUILD_TEST)
 ####################################################################
 # Debian packaging (CPACK)
 ####################################################################
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 configure_ros_debian_package_with_metadata(
   PACKAGE_NAME "ros-${ROS_DISTRO}-pointcloud-groundfloor-segmentation"
   DESCRIPTION "Pointcloud groundfloor segmentation, a ROS package for real-time groundfloor extraction from 3D pointcloud."

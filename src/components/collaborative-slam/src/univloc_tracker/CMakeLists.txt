@@ -13,7 +13,9 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/univloc_setup.cmake)
 # ----- Detect ROS distribution -----
 if(NOT DEFINED ENV{ROS_DISTRO})
   # Try to detect from CMAKE_PREFIX_PATH or other means
-  if(EXISTS "/opt/ros/jazzy")
+  if(EXISTS "/opt/ros/lyrical")
+    set(ROS_DISTRO "lyrical")
+  elseif(EXISTS "/opt/ros/jazzy")
     set(ROS_DISTRO "jazzy")
   elseif(EXISTS "/opt/ros/humble")
     set(ROS_DISTRO "humble")
@@ -27,8 +29,8 @@ endif()
 message(STATUS "Building for ROS ${ROS_DISTRO}")
 
 # Validate supported ROS distributions
-if(NOT ROS_DISTRO STREQUAL "humble" AND NOT ROS_DISTRO STREQUAL "jazzy")
-  message(WARNING "Unsupported ROS distribution: ${ROS_DISTRO}. Supported: humble, jazzy")
+if(NOT ROS_DISTRO STREQUAL "humble" AND NOT ROS_DISTRO STREQUAL "jazzy" AND NOT ROS_DISTRO STREQUAL "lyrical")
+  message(WARNING "Unsupported ROS distribution: ${ROS_DISTRO}. Supported: humble, jazzy, lyrical")
 endif()
 
 # Semantic SLAM using OpenVINO semantic segmentation
@@ -84,6 +86,7 @@ message(
   STATUS "available image-transport package: ${avail_image_transport_pkgs}")
 
 find_package(ament_cmake REQUIRED)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 find_package(ament_lint_auto REQUIRED)
 find_package(ament_cmake_python REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
@@ -101,8 +104,8 @@ find_package(std_msgs REQUIRED)
 find_package(univloc_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
 
-# ROS Jazzy specific packages
-if(ROS_DISTRO STREQUAL "jazzy")
+# ROS Jazzy and Lyrical specific packages
+if(ROS_DISTRO STREQUAL "jazzy" OR ROS_DISTRO STREQUAL "lyrical")
   find_package(ament_index_cpp REQUIRED)
 endif()
 
@@ -115,7 +118,9 @@ ament_export_dependencies(univloc_slam)
 
 # ----- Build the library -----
 
-add_library(${PROJECT_NAME})
+# Keep the library static on every distro; Lyrical's ament_cmake_ros_core
+# otherwise defaults BUILD_SHARED_LIBS to ON.
+add_library(${PROJECT_NAME} STATIC)
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE)
 
@@ -187,7 +192,7 @@ endif()
 
 if(NOT USE_PREBUILT_DEPS)
   # Set dependencies based on ROS distribution
-  if(ROS_DISTRO STREQUAL "jazzy")
+  if(ROS_DISTRO STREQUAL "jazzy" OR ROS_DISTRO STREQUAL "lyrical")
     set(dependencies
         rclcpp
         sensor_msgs
@@ -227,7 +232,7 @@ else()
   target_compile_definitions(${PROJECT_NAME} PUBLIC G2O_USE_VENDORED_CERES)
 
   # Set dependencies based on ROS distribution
-  if(ROS_DISTRO STREQUAL "jazzy")
+  if(ROS_DISTRO STREQUAL "jazzy" OR ROS_DISTRO STREQUAL "lyrical")
     set(dependencies
         rclcpp
         sensor_msgs
@@ -244,7 +249,7 @@ else()
         ament_index_cpp
         ${avail_image_transport_pkgs}
         DBoW2)
-    # Use standard g2o for Jazzy
+    # Use standard g2o for Jazzy and Lyrical
     find_package(g2o REQUIRED)
     target_link_libraries(${PROJECT_NAME} 
                           g2o::core
@@ -277,6 +282,8 @@ endif()
 
 if(ROS_DISTRO STREQUAL "humble")
   target_compile_definitions(${PROJECT_NAME} PUBLIC PRE_ROS_HUMBLE)
+elseif(ROS_DISTRO STREQUAL "lyrical")
+  target_compile_definitions(${PROJECT_NAME} PUBLIC ROS_DISTRO_LYRICAL)
 endif()
 
 ament_target_dependencies(${PROJECT_NAME} ${dependencies})
@@ -437,7 +444,6 @@ if(BUILD_TESTING)
 endif()
 ament_package()
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 configure_ros_debian_package_with_metadata(
   PACKAGE_NAME "ros-${ROS_DISTRO}-univloc-tracker"
   DESCRIPTION "Tracker node for Intel Collaborative SLAM"

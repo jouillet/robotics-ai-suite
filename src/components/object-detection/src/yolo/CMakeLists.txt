@@ -82,34 +82,30 @@ if(USE_PLOT)
   target_compile_definitions(yolo PRIVATE PLOT)
 endif()
 
+# Link the exported ROS CMake targets instead of the legacy <pkg>_LIBRARIES /
+# <pkg>_INCLUDE_DIRS variables: ament_target_dependencies() is gone in Lyrical,
+# and the expanded legacy variables repeat each library thousands of times on
+# the link line, which makes GNU ld take tens of minutes.
 function(configure_target target)
   target_link_libraries(${target} PRIVATE
-    ${std_msgs_LIBRARIES}
-    ${sensor_msgs_LIBRARIES}
-    ${rclcpp_LIBRARIES}
-    ${tf2_LIBRARIES}
-    ${tf2_ros_LIBRARIES}
-    ${tf2_msgs_LIBRARIES}
+    rclcpp::rclcpp
+    tf2::tf2
+    tf2_ros::tf2_ros
+    ${std_msgs_TARGETS}
+    ${sensor_msgs_TARGETS}
+    ${tf2_msgs_TARGETS}
+    ${geometry_msgs_TARGETS}
+    ${visualization_msgs_TARGETS}
+    ${yolo_msgs_TARGETS}
     openvino::runtime
     ${OpenCV_LIBS}
-    ${yolo_msgs_LIBRARIES}
-    ${visualization_msgs_LIBRARIES}
-    ${geometry_msgs_LIBRARIES}
     Python::Python
   )
 
   target_include_directories(${target} PUBLIC
-    ${rclcpp_INCLUDE_DIRS}
-    ${std_msgs_INCLUDE_DIRS}
-    ${sensor_msgs_INCLUDE_DIRS}
     ${OpenVINO_INCLUDE_DIRS}
     ${OpenCV_INCLUDE_DIRS}
-    ${tf2_INCLUDE_DIRS}
-    ${tf2_ros_INCLUDE_DIRS}
-    ${tf2_msgs_INCLUDE_DIRS}
     ${PYTHON_INCLUDE_DIRS}
-    ${yolo_msgs_INCLUDE_DIRS}
-    ${geometry_msgs_INCLUDE_DIRS}
     src
   )
 endfunction()
@@ -139,7 +135,6 @@ if(BUILD_TESTING)
 endif()
 
 # ---------------------- INSTALL ----------------------
-ament_target_dependencies(yolo)
 install(TARGETS yolo DESTINATION lib/${PROJECT_NAME})
 
 ament_package()
@@ -154,7 +149,7 @@ configure_ros_debian_package_with_metadata(
     "lld"
     "python3-dev"
     "libopencv-dev"
-    "openvino"
+    "openvino-${OBJECTDETECTION_OPENVINO_VERSION}"
     "ros-${ROS_DISTRO}-ament-cmake"
     "ros-${ROS_DISTRO}-ament-lint-common"
     "ros-${ROS_DISTRO}-rclcpp"
@@ -166,7 +161,9 @@ configure_ros_debian_package_with_metadata(
     "ros-${ROS_DISTRO}-sensor-msgs"
     "ros-${ROS_DISTRO}-visualization-msgs"
   DEPENDS
-    "openvino"
+    "openvino-libraries-${OBJECTDETECTION_OPENVINO_VERSION}"
+    "libopenvino-ir-frontend-${OBJECTDETECTION_OPENVINO_VERSION}"
+    "libopenvino-onnx-frontend-${OBJECTDETECTION_OPENVINO_VERSION}"
     "ros-${ROS_DISTRO}-rclcpp"
     "ros-${ROS_DISTRO}-geometry-msgs"
     "ros-${ROS_DISTRO}-std-msgs"
@@ -175,6 +172,5 @@ configure_ros_debian_package_with_metadata(
     "ros-${ROS_DISTRO}-tf2-ros"
     "ros-${ROS_DISTRO}-sensor-msgs"
     "ros-${ROS_DISTRO}-visualization-msgs"
-    "ros-${ROS_DISTRO}-openvino-node"
     "ros-${ROS_DISTRO}-openvino-yolov8-msgs"
 )

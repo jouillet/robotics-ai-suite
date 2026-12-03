@@ -7,13 +7,19 @@ import ctypes
 import logging
 import os
 from pathlib import Path
+import subprocess
 import sys
 from tempfile import NamedTemporaryFile
 
-from ament_index_python.packages import get_package_share_directory
+from ament_index_python.packages import (
+    get_package_prefix,
+    get_package_share_directory,
+    PackageNotFoundError,
+)
 from launch import LaunchDescription
 from launch.actions import (
     DeclareLaunchArgument,
+    ExecuteProcess,
     IncludeLaunchDescription,
     LogInfo,
     OpaqueFunction,
@@ -28,9 +34,13 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 ROS_DISTRO_VERSION = os.environ.get('ROS_DISTRO', 'humble')  # Default to 'humble' if not set
 HEADLESS_CHOICES = ('auto', 'true', 'false')
+VIEWER_CHOICES = ('rqt', 'rviz2', 'none')
+VIEWER_PACKAGES = {'rqt': 'rqt_image_view', 'rviz2': 'rviz2'}
 # device:=AUTO (the default): OpenVINO uses the GPU, and the CPU when no GPU is available.
 AUTO_ENGINE = 'AUTO:GPU,CPU'
-SEGMENTATION_TOPIC = '/ros2_openvino_toolkit/segmented_obejcts'
+MODELS_PLACEHOLDER = '<OPENVINO_NODE_SHARE>'
+SEGMENTATION_TOPIC = '/ros2_openvino_toolkit/segmented_objects'
+IMAGE_TOPIC = '/ros2_openvino_toolkit/image_rviz'
 
 
 def display_available():
@@ -65,9 +75,35 @@ def resolve_headless(choice, has_display):
     if choice == 'false' and not has_display:
         return None, (
             'headless:=false, but no display is available (DISPLAY and WAYLAND_DISPLAY are unset '
-            'or cannot be opened), so RViz cannot start. Use headless:=auto or headless:=true.'
+            'or cannot be opened), so the viewer cannot start. Use headless:=auto or '
+            'headless:=true.'
         )
     return choice == 'true', None
+
+
+def resolve_viewer(choice):
+    """Return (viewer, error) for the viewer launch argument."""
+    choice = choice.lower()
+    if choice not in VIEWER_CHOICES:
+        choices = ', '.join(VIEWER_CHOICES)
+        return None, f"Invalid viewer value '{choice}'. Use one of: {choices}"
+    return choice, None
+
+
+def viewer_error(viewer):
+    """Return an error message if the package of the viewer is not installed, or None."""
+    package = VIEWER_PACKAGES.get(viewer)
+    if package is None:
+        return None
+    try:
+        get_package_prefix(package)
+    except PackageNotFoundError:
+        debian_package = f"ros-{ROS_DISTRO_VERSION}-{package.replace('_', '-')}"
+        return (
+            f'viewer:={viewer} needs {debian_package}, which is not installed. '
+            'Install it or use viewer:=none.'
+        )
+    return None
 
 
 def remove_rviz_output(pipeline):
@@ -111,7 +147,37 @@ def inference_engine(device):
     return AUTO_ENGINE if device == 'AUTO' else device
 
 
-def create_modified_yaml(device, headless=False):
+def toolkit_dir():
+    """Return the directory that holds the models, in the lookup order of openvino_node."""
+    env_dir = os.environ.get('OPENVINO_TOOLKIT_DIR')
+    if env_dir:
+        return os.path.abspath(os.path.expanduser(env_dir))
+    data_home = os.environ.get('XDG_DATA_HOME') or os.path.join(
+        os.path.expanduser('~'), '.local', 'share'
+    )
+    user_dir = os.path.join(data_home, 'openvino_toolkit')
+    for candidate in (user_dir, '/opt/openvino_toolkit'):
+        if os.path.isdir(os.path.join(candidate, 'models')):
+            return candidate
+    return user_dir
+
+
+def setup_models_script():
+    """Return setup_models.sh of openvino_node, or None with a toolkit older than 1.1.0."""
+    lib_dir = Path(get_package_prefix('openvino_node')) / 'lib' / 'openvino_node'
+    script = lib_dir / 'setup_models.sh'
+    return script if script.is_file() else None
+
+
+def fetch_model(script, model, toolkit):
+    """Get a model with setup_models.sh and return True if its file exists afterwards."""
+    env = dict(os.environ, OPENVINO_TOOLKIT_DIR=toolkit)
+    subprocess.run([str(script), '--model', model], env=env, check=False)
+    return os.path.isfile(model)
+
+
+def create_modified_yaml(device, toolkit, headless=False):
+    """Write the pipeline config of this run and return (config path, model path)."""
     try:
         template_path = (
             Path(get_package_share_directory('segmentation_realsense_tutorial'))
@@ -127,14 +193,16 @@ def create_modified_yaml(device, headless=False):
 
         # Update paths dynamically using ROS package share directory
         pipeline = config['Pipelines'][0]
-        pipeline['infers'][0]['label'] = os.path.join(package_share_dir, 'label', 'object.labels')
-        pipeline['infers'][0]['engine'] = inference_engine(device)
+        infer = pipeline['infers'][0]
+        infer['model'] = infer['model'].replace(MODELS_PLACEHOLDER, toolkit)
+        infer['label'] = os.path.join(package_share_dir, 'label', 'object.labels')
+        infer['engine'] = inference_engine(device)
         if headless:
             remove_rviz_output(pipeline)
 
         with NamedTemporaryFile(mode='w', delete=False, suffix='.yaml') as tmp_file:
             yaml.safe_dump(config, tmp_file)
-        return tmp_file.name
+        return tmp_file.name, infer['model']
     except FileNotFoundError as e:
         logger.error(f'Configuration file not found: {e}')
         sys.exit(1)
@@ -184,7 +252,34 @@ def generate_launch_description(*args, **kwargs):
             logger.error(error)
             return [Shutdown(reason=error)]
 
-        modified_config_path = create_modified_yaml(selected_device, headless)
+        viewer, error = resolve_viewer(context.launch_configurations['viewer'])
+        if not error and not headless:
+            error = viewer_error(viewer)
+        if error:
+            logger.error(error)
+            return [Shutdown(reason=error)]
+
+        script = setup_models_script()
+        if script is None:
+            error = (
+                'openvino_node has no setup_models.sh. This tutorial needs the ROS 2 OpenVINO '
+                f'toolkit 2026.5.0 or later: upgrade ros-{ROS_DISTRO_VERSION}-openvino-node.'
+            )
+            logger.error(error)
+            return [Shutdown(reason=error)]
+
+        toolkit = toolkit_dir()
+        modified_config_path, model = create_modified_yaml(selected_device, toolkit, headless)
+        if not os.path.isfile(model):
+            logger.info(f'Model not found: {model}. Fetching it, which can take a few minutes.')
+            if not fetch_model(script, model, toolkit):
+                error = (
+                    f'Could not get the model {model}. Check the network access and run: '
+                    f'OPENVINO_TOOLKIT_DIR={toolkit} ros2 run openvino_node setup_models.sh '
+                    f'--model {model}'
+                )
+                logger.error(error)
+                return [Shutdown(reason=error)]
         device_log = LogInfo(
             msg=f'{selected_device} device selected for inference '
             f'(OpenVINO device: {inference_engine(selected_device)})'
@@ -207,16 +302,28 @@ def generate_launch_description(*args, **kwargs):
                 'camera_namespace': '/',
             }.items(),
         )
-        default_rviz = os.path.join(
-            get_package_share_directory('segmentation_realsense_tutorial'), 'rviz', 'default.rviz'
-        )
-
-        rviz_node = Node(
-            package='rviz2',
-            executable='rviz2',
-            output='screen',
-            arguments=['--display-config', default_rviz],
-        )
+        viewer_actions = []
+        if viewer == 'rqt':
+            viewer_actions.append(
+                ExecuteProcess(
+                    cmd=['rqt', '--standalone', 'rqt_image_view', '--args', IMAGE_TOPIC],
+                    output='screen',
+                )
+            )
+        elif viewer == 'rviz2':
+            default_rviz = os.path.join(
+                get_package_share_directory('segmentation_realsense_tutorial'),
+                'rviz',
+                'default.rviz',
+            )
+            viewer_actions.append(
+                Node(
+                    package='rviz2',
+                    executable='rviz2',
+                    output='screen',
+                    arguments=['--display-config', default_rviz],
+                )
+            )
 
         openvino_node = Node(
             package='openvino_node',
@@ -226,10 +333,10 @@ def generate_launch_description(*args, **kwargs):
             remappings=[
                 ('/openvino_toolkit/image_raw', '/camera/color/image_raw'),
                 (
-                    '/openvino_toolkit/segmentation/segmented_obejcts',
-                    '/ros2_openvino_toolkit/segmented_obejcts',
+                    '/openvino_toolkit/segmentation/segmented_objects',
+                    '/ros2_openvino_toolkit/segmented_objects',
                 ),
-                ('/openvino_toolkit/segmentation/images', '/ros2_openvino_toolkit/image_rviz'),
+                ('/openvino_toolkit/segmentation/images', IMAGE_TOPIC),
             ],
             output='screen',
             on_exit=Shutdown(reason='openvino_node exited'),
@@ -240,14 +347,14 @@ def generate_launch_description(*args, **kwargs):
                 device_log,
                 LogInfo(
                     msg=(
-                        'Headless mode: RViz is not started. To see the results, run: '
+                        'Headless mode: no viewer is started. To see the results, run: '
                         f'ros2 topic echo {SEGMENTATION_TOPIC} | grep -E "object_name|probability"'
                     )
                 ),
                 openvino_node,
                 realsense_launch,
             ]
-        return [device_log, openvino_node, rviz_node, realsense_launch]
+        return [device_log, openvino_node, *viewer_actions, realsense_launch]
 
     return LaunchDescription(
         [
@@ -262,8 +369,13 @@ def generate_launch_description(*args, **kwargs):
                 'headless',
                 default_value='auto',
                 description=(
-                    'Run without RViz: auto (when no display is available), true, or false'
+                    'Run without a viewer: auto (when no display is available), true, or false'
                 ),
+            ),
+            DeclareLaunchArgument(
+                'viewer',
+                default_value='rqt',
+                description='Viewer for the annotated image: rqt, rviz2, or none',
             ),
             *([ld_preload_action] if ld_preload_action else []),
             OpaqueFunction(function=launch_nodes),

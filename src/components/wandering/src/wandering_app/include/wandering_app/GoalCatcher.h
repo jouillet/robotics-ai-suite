@@ -44,7 +44,9 @@ public:
   bool isRotating();
   bool isGoalBlocked(double x, double y) const;
   bool isVisited(double x, double y) const;
+  void cancel_goal();
   void resetVisitedPlaces();
+  double getDistanceRemaining() const;
   std::vector<nav2_msgs::action::NavigateToPose::Goal> getSentGoals() const;
   std::vector<nav2_msgs::action::NavigateToPose::Goal> getBlockedGoals() const;
 
@@ -72,6 +74,7 @@ private:
   bool isMoving_;
   bool isRotating_;
   bool cancelRequested_;
+  bool pauseCancelRequested_;
   int32_t navigationTime_;
   double goalProgressTimeout_;
   double goalProgressDistance_;

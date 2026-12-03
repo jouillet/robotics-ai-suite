@@ -13,15 +13,27 @@
 #include "nav2_costmap_2d/cost_values.hpp"
 #include "nav2_costmap_2d/layer.hpp"
 #include "nav2_costmap_2d/layered_costmap.hpp"
-#include "nav2_util/lifecycle_node.hpp"
 #include "pluginlib/class_loader.hpp"
 #include "rclcpp/executors/single_threaded_executor.hpp"
-#include "tf2_ros/buffer.h"
+#include "tf2_ros/buffer.hpp"
+
+// Nav2 on Lyrical moved LifecycleNode from nav2_util to nav2_ros_common.
+#if __has_include("nav2_ros_common/lifecycle_node.hpp")
+#include "nav2_ros_common/lifecycle_node.hpp"
+#else
+#include "nav2_util/lifecycle_node.hpp"
+#endif
 
 namespace nav2_adbscan_layer
 {
 namespace
 {
+
+#if __has_include("nav2_ros_common/lifecycle_node.hpp")
+using Nav2LifecycleNode = nav2::LifecycleNode;
+#else
+using Nav2LifecycleNode = nav2_util::LifecycleNode;
+#endif
 
 class ADBScanLayerTest : public ::testing::Test
 {
@@ -33,7 +45,7 @@ protected:
     rclcpp::NodeOptions options;
     options.append_parameter_override("adbscan.time_to_live", 0.05);
     options.append_parameter_override("adbscan.combination_method", combination_method_);
-    node_ = std::make_shared<nav2_util::LifecycleNode>("adbscan_layer_test", "", options);
+    node_ = std::make_shared<Nav2LifecycleNode>("adbscan_layer_test", "", options);
     layered_costmap_ = std::make_unique<nav2_costmap_2d::LayeredCostmap>("map", false, true);
     layered_costmap_->resizeMap(100, 100, 0.1, 0.0, 0.0, false);
     tf_buffer_ = std::make_unique<tf2_ros::Buffer>(node_->get_clock());
@@ -80,7 +92,7 @@ protected:
   }
 
   nav2_adbscan_layer::ADBScanLayer layer_;
-  std::shared_ptr<nav2_util::LifecycleNode> node_;
+  std::shared_ptr<Nav2LifecycleNode> node_;
   std::unique_ptr<nav2_costmap_2d::LayeredCostmap> layered_costmap_;
   std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
   rclcpp::Publisher<nav2_dynamic_msgs::msg::ObstacleArray>::SharedPtr publisher_;

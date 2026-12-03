@@ -1,3 +1,10 @@
+ros-jazzy-realsense2-tutorial-demo (2.3-8) noble; urgency=medium
+
+  * Add Ubuntu 26.04 (Resolute) / ROS 2 Lyrical build and packaging support.
+  * Declare pytest via extras_require so colcon runs tests with newer setuptools.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 10 Nov 2026 13:00:00 -0700
+
 ros-jazzy-realsense2-tutorial-demo (2.3-7) noble; urgency=medium
 
   * Set CMAKE_INSTALL_PREFIX to /opt/ros/<distro> during Debian packaging.

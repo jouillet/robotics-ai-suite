@@ -13,16 +13,18 @@ set(CMAKE_CXX_STANDARD 17)
 set(GCC_COVERAGE_COMPILE_FLAGS "-fno-strict-overflow -fno-delete-null-pointer-checks")
 
 # Detect ROS2 distribution
-if(DEFINED ENV{ROS_DISTRO})
-    set(ROS_DISTRO $ENV{ROS_DISTRO})
-else()
-    execute_process(COMMAND bash -c "source /opt/ros/*/setup.bash && echo $ROS_DISTRO" OUTPUT_VARIABLE ROS_DISTRO OUTPUT_STRIP_TRAILING_WHITESPACE)
+if(NOT DEFINED ROS_DISTRO)
+    if(DEFINED ENV{ROS_DISTRO})
+        set(ROS_DISTRO $ENV{ROS_DISTRO})
+    else()
+        execute_process(COMMAND bash -c "source /opt/ros/*/setup.bash && echo $ROS_DISTRO" OUTPUT_VARIABLE ROS_DISTRO OUTPUT_STRIP_TRAILING_WHITESPACE)
+    endif()
 endif()
 
 message(STATUS "Building for ROS2 distribution: ${ROS_DISTRO}")
 
 # Set compile definitions based on ROS distribution
-if(ROS_DISTRO STREQUAL "jazzy")
+if(ROS_DISTRO STREQUAL "jazzy" OR ROS_DISTRO STREQUAL "lyrical")
     add_compile_definitions(ROS2_JAZZY)
 elseif(ROS_DISTRO STREQUAL "humble")
     add_compile_definitions(ROS2_HUMBLE)
@@ -113,7 +115,6 @@ its_enable_debian_package(
     "ros-${ROS_DISTRO}-rcl"
     "ros-${ROS_DISTRO}-rclcpp-lifecycle"
     "ros-${ROS_DISTRO}-rclcpp"
-    "ros-${ROS_DISTRO}-robotics-sdk-license"
     "ros-${ROS_DISTRO}-std-srvs"
 )
 

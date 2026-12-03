@@ -253,7 +253,7 @@ vector<pair<double, double>> removeRedundantNodes(
 vector<pair<double, double>> interpolate_dubins_path(
   DubinsPath * path, const double & step_size, const double & turnRadius);
 
-double lerp(double a, double b, double f) { return a + f * (b - a); }
+inline double dubins_lerp(double a, double b, double f) { return a + f * (b - a); }
 
 double mod2pi(double theta);
 

@@ -29,6 +29,7 @@ GoalCatcher::GoalCatcher(
   isMoving_(false),
   isRotating_(false),
   cancelRequested_(false),
+  pauseCancelRequested_(false),
   navigationTime_(0),
   goalProgressTimeout_(30.0),
   goalProgressDistance_(0.1),
@@ -106,6 +107,7 @@ void GoalCatcher::send_goal(
   this->lastDistanceRemaining_ = std::numeric_limits<double>::infinity();
   this->lastProgressTime_ = this->node_->now();
   this->cancelRequested_ = false;
+  this->pauseCancelRequested_ = false;
 
   this->client_ptr_->async_send_goal(this->navGoal_, this->navGoalOptions_);
 
@@ -158,9 +160,11 @@ void GoalCatcher::feedback_callback(
 void GoalCatcher::result_callback(
   const rclcpp_action::ClientGoalHandle<nav2_msgs::action::NavigateToPose>::WrappedResult & result)
 {
+  const bool wasPauseCancel = this->pauseCancelRequested_;
   this->isMoving_ = false;
   this->isRotating_ = false;
   this->cancelRequested_ = false;
+  this->pauseCancelRequested_ = false;
   this->goal_handle_.reset();
   RCLCPP_INFO(
     rclcpp::get_logger("wandering_mapper"), "Result for goal %s",
@@ -177,7 +181,9 @@ void GoalCatcher::result_callback(
       return;
     case rclcpp_action::ResultCode::CANCELED:
       RCLCPP_WARN(rclcpp::get_logger("wandering_mapper"), "Goal was canceled");
-      this->blockedGoals_.push_back(this->navGoal_);
+      if (!wasPauseCancel) {
+        this->blockedGoals_.push_back(this->navGoal_);
+      }
       return;
     default:
       RCLCPP_WARN(rclcpp::get_logger("wandering_mapper"), "Unknown result code");
@@ -248,11 +254,38 @@ bool GoalCatcher::isActionServerUp() const
   return true;
 }
 
+void GoalCatcher::cancel_goal()
+{
+  if (!this->isMoving_ && !this->isRotating_) {
+    return;
+  }
+  this->pauseCancelRequested_ = true;
+  this->cancelRequested_ = true;
+  if (!this->sentGoals_.empty()) {
+    this->sentGoals_.pop_back();
+  }
+  if (this->goal_handle_) {
+    this->client_ptr_->async_cancel_goal(this->goal_handle_);
+  } else {
+    this->client_ptr_->async_cancel_all_goals();
+  }
+  this->isMoving_ = false;
+  this->isRotating_ = false;
+}
+
 void GoalCatcher::resetVisitedPlaces()
 {
   this->sentGoals_.clear();
   this->blockedGoals_.clear();
+  this->pauseCancelRequested_ = true;
   this->client_ptr_->async_cancel_all_goals();
+  this->isMoving_ = false;
+  this->isRotating_ = false;
+}
+
+double GoalCatcher::getDistanceRemaining() const
+{
+  return std::isfinite(this->lastDistanceRemaining_) ? this->lastDistanceRemaining_ : 0.0;
 }
 
 std::vector<nav2_msgs::action::NavigateToPose::Goal> GoalCatcher::getSentGoals() const

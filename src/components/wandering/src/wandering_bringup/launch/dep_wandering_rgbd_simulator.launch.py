@@ -41,7 +41,7 @@ def generate_launch_description():  # pylint: disable=too-many-locals
     base_bridge_config = os.path.join(turtlebot3_dir, "params", "turtlebot3_waffle_bridge.yaml")
 
     gazebo_gui = ExecuteProcess(
-        cmd=["ruby", gz_executable, "sim", "-r", "-v2", world, "--force-version", "8"],
+        cmd=["ruby", gz_executable, "sim", "-r", "-v2", world],
         name="gazebo",
         condition=IfCondition(gui),
         output="screen",
@@ -49,7 +49,7 @@ def generate_launch_description():  # pylint: disable=too-many-locals
     )
 
     gazebo_headless = ExecuteProcess(
-        cmd=["ruby", gz_executable, "sim", "-r", "-v2", "-s", world, "--force-version", "8"],
+        cmd=["ruby", gz_executable, "sim", "-r", "-v2", "-s", world],
         name="gazebo",
         condition=UnlessCondition(gui),
         output="screen",
@@ -86,11 +86,15 @@ def generate_launch_description():  # pylint: disable=too-many-locals
     return LaunchDescription(
         [
             SetEnvironmentVariable("TURTLEBOT3_MODEL", "waffle"),
+            # Prepend so these models win over any pre-existing entries in the
+            # user's GZ_SIM_RESOURCE_PATH: other installed packages may ship a
+            # Gazebo-classic turtlebot3_waffle whose "ray" lidar is rejected by
+            # modern Gazebo, silently leaving /scan without data.
             AppendEnvironmentVariable(
-                "GZ_SIM_RESOURCE_PATH", os.path.join(bringup_dir, "models")
+                "GZ_SIM_RESOURCE_PATH", os.path.join(bringup_dir, "models"), prepend=True
             ),
             AppendEnvironmentVariable(
-                "GZ_SIM_RESOURCE_PATH", os.path.join(turtlebot3_dir, "models")
+                "GZ_SIM_RESOURCE_PATH", os.path.join(turtlebot3_dir, "models"), prepend=True
             ),
             DeclareLaunchArgument("use_sim_time", default_value="true"),
             DeclareLaunchArgument(

@@ -21,7 +21,18 @@ def generate_test_description():
             Node(
                 package="tf2_ros",
                 executable="static_transform_publisher",
-                arguments=["0", "0", "0.5", "0", "0", "0", "base_link", "laser_frame"],
+                arguments=[
+                    "--x",
+                    "0",
+                    "--y",
+                    "0",
+                    "--z",
+                    "0.5",
+                    "--frame-id",
+                    "base_link",
+                    "--child-frame-id",
+                    "laser_frame",
+                ],
             ),
             Node(
                 package="adbscan_sensor_fusion",

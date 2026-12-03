@@ -27,6 +27,25 @@
 #include <sensor_msgs/msg/image.hpp>
 #include <sensor_msgs/point_cloud2_iterator.hpp>
 
+// depth_image_proc::convertDepth takes the output cloud by reference on Lyrical
+// and by shared pointer on Humble/Jazzy; pick the matching overload at compile time.
+template <typename T, typename CloudPtr>
+auto convertDepthCompat(
+  const sensor_msgs::msg::Image::ConstSharedPtr & depth_msg, CloudPtr & cloud_msg,
+  const image_geometry::PinholeCameraModel & model, int)
+  -> decltype(depth_image_proc::convertDepth<T>(depth_msg, *cloud_msg, model), void())
+{
+  depth_image_proc::convertDepth<T>(depth_msg, *cloud_msg, model);
+}
+
+template <typename T, typename CloudPtr>
+void convertDepthCompat(
+  const sensor_msgs::msg::Image::ConstSharedPtr & depth_msg, CloudPtr & cloud_msg,
+  const image_geometry::PinholeCameraModel & model, long)
+{
+  depth_image_proc::convertDepth<T>(depth_msg, cloud_msg, model);
+}
+
 // Handles float or uint16 depths
 template <typename T>
 void convert(
@@ -48,7 +67,7 @@ void convert(
   image_geometry::PinholeCameraModel model;
   model.fromCameraInfo(camInfo);
 
-  depth_image_proc::convertDepth<T>(depth_msg, cloud_msg, model);
+  convertDepthCompat<T>(depth_msg, cloud_msg, model, 0);
 
   pcl::PCLPointCloud2 pclPC2;
   pcl_conversions::toPCL(*cloud_msg, pclPC2);

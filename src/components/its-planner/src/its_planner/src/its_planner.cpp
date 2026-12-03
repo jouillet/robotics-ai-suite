@@ -10,8 +10,12 @@
 #include <array>
 #include <utility>
 #include <variant>
-#include "nav2_util/node_utils.hpp"
 #include "its_planner/its_planner.hpp"
+#ifdef ROS_DISTRO_LYRICAL
+#include "nav2_ros_common/node_utils.hpp"
+#else
+#include "nav2_util/node_utils.hpp"
+#endif
 #include "its_planner/prm/prm.hpp"
 #include "its_planner/its/its.hpp"
 #include "its_planner/dubins/dubins.hpp"
@@ -27,9 +31,15 @@ using std::vector;
 namespace its_planner
 {
 
+#ifdef ROS_DISTRO_LYRICAL
+namespace nav2_param_util = nav2;
+#else
+namespace nav2_param_util = nav2_util;
+#endif
+
 void ITSPlanner::configure(
-  const rclcpp_lifecycle::LifecycleNode::WeakPtr & parent, std::string name,
-  std::shared_ptr<tf2_ros::Buffer> tf, std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap_ros)
+  const Nav2LifecycleNode::WeakPtr & parent, std::string name, std::shared_ptr<tf2_ros::Buffer> tf,
+  std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap_ros)
 {
   node_ = parent.lock();
   name_ = name;
@@ -41,70 +51,73 @@ void ITSPlanner::configure(
     node_->create_publisher<visualization_msgs::msg::MarkerArray>("milestones_marker", 1);
 
   // Parameter initialization
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_param_util::declare_parameter_if_not_declared(
     node_, name_ + ".interpolation_resolution", rclcpp::ParameterValue(0.05));
   node_->get_parameter(name_ + ".interpolation_resolution", interpolation_resolution_);
   if (interpolation_resolution_ <= 0.0) {
     interpolation_resolution_ = 0.05;
   }
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_param_util::declare_parameter_if_not_declared(
     node_, name_ + ".roadmap", rclcpp::ParameterValue("PROBABILISTIC"));
   node_->get_parameter(name_ + ".roadmap", roadmap_);
   if (roadmap_ != "PROBABILISTIC" && roadmap_ != "DETERMINISTIC") {
     roadmap_ = "PROBABILISTIC";
   }
-  nav2_util::declare_parameter_if_not_declared(node_, name_ + ".n", rclcpp::ParameterValue(2));
+  nav2_param_util::declare_parameter_if_not_declared(
+    node_, name_ + ".n", rclcpp::ParameterValue(2));
   node_->get_parameter(name_ + ".n", n_);
   if (n_ < 0) {
     n_ = 2;
   }
-  nav2_util::declare_parameter_if_not_declared(node_, name_ + ".w", rclcpp::ParameterValue(32));
+  nav2_param_util::declare_parameter_if_not_declared(
+    node_, name_ + ".w", rclcpp::ParameterValue(32));
   node_->get_parameter(name_ + ".w", w_);
   if (w_ < 0) {
     w_ = 32;
   }
-  nav2_util::declare_parameter_if_not_declared(node_, name_ + ".h", rclcpp::ParameterValue(32));
+  nav2_param_util::declare_parameter_if_not_declared(
+    node_, name_ + ".h", rclcpp::ParameterValue(32));
   node_->get_parameter(name_ + ".h", h_);
   if (h_ < 0) {
     h_ = 32;
   }
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_param_util::declare_parameter_if_not_declared(
     node_, name_ + ".build_road_map_once", rclcpp::ParameterValue(true));
   node_->get_parameter(name_ + ".build_road_map_once", build_road_map_once_);
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_param_util::declare_parameter_if_not_declared(
     node_, name_ + ".enable_k", rclcpp::ParameterValue(false));
   node_->get_parameter(name_ + ".enable_k", enable_k_);
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_param_util::declare_parameter_if_not_declared(
     node_, name_ + ".catmull_spline", rclcpp::ParameterValue(false));
   node_->get_parameter(name_ + ".catmull_spline", catmull_spline_);
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_param_util::declare_parameter_if_not_declared(
     node_, name_ + ".dubins_path", rclcpp::ParameterValue(false));
   node_->get_parameter(name_ + ".dubins_path", use_dubins_path_);
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_param_util::declare_parameter_if_not_declared(
     node_, name_ + ".turn_radius", rclcpp::ParameterValue(1.0));
   node_->get_parameter(name_ + ".turn_radius", turn_radius_);
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_param_util::declare_parameter_if_not_declared(
     node_, name_ + ".robot_radius", rclcpp::ParameterValue(1.0));
   node_->get_parameter(name_ + ".robot_radius", robot_radius_);
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_param_util::declare_parameter_if_not_declared(
     node_, name_ + ".yaw_tolerance", rclcpp::ParameterValue(1.0));
   node_->get_parameter(name_ + ".yaw_tolerance", yaw_tolerance_);
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_param_util::declare_parameter_if_not_declared(
     node_, name_ + ".use_final_heading", rclcpp::ParameterValue(true));
   node_->get_parameter(name_ + ".use_final_heading", use_final_heading_);
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_param_util::declare_parameter_if_not_declared(
     node_, name_ + ".smoothing_window", rclcpp::ParameterValue(15));
   node_->get_parameter(name_ + ".smoothing_window", smoothing_window_);
   if (smoothing_window_ < 0) {
     smoothing_window_ = 15;
   }
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_param_util::declare_parameter_if_not_declared(
     node_, name_ + ".buffer_size", rclcpp::ParameterValue(20));
   node_->get_parameter(name_ + ".buffer_size", buffer_size_);
   if (buffer_size_ < 0) {
     buffer_size_ = 20;
   }
-  nav2_util::declare_parameter_if_not_declared(
+  nav2_param_util::declare_parameter_if_not_declared(
     node_, name_ + ".min_samples", rclcpp::ParameterValue(500));
   node_->get_parameter(name_ + ".min_samples", min_samples_);
   if (min_samples_ < 0) {
@@ -136,6 +149,11 @@ void ITSPlanner::deactivate()
 #ifdef ROS_DISTRO_HUMBLE
 nav_msgs::msg::Path ITSPlanner::createPlan(
   const geometry_msgs::msg::PoseStamped & start, const geometry_msgs::msg::PoseStamped & goal)
+#elif defined(ROS_DISTRO_LYRICAL)
+nav_msgs::msg::Path ITSPlanner::createPlan(
+  const geometry_msgs::msg::PoseStamped & start, const geometry_msgs::msg::PoseStamped & goal,
+  const std::vector<geometry_msgs::msg::PoseStamped> & /*viapoints*/,
+  std::function<bool()> /*cancel_checker*/)
 #else
 nav_msgs::msg::Path ITSPlanner::createPlan(
   const geometry_msgs::msg::PoseStamped & start, const geometry_msgs::msg::PoseStamped & goal,

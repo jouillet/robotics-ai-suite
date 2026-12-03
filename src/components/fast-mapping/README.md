@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 
 FastMapping is an optimized ROS 2 package for real-time 3D volumetric occupancy mapping from RGB-D camera streams, providing lower latency and reduced memory footprint compared to standard OctoMap implementations.
 
-For extended documentation, architecture details, and tutorials, refer to the [Robotics AI Suite FastMapping Guide](https://developer.robotics.intel.com/development-stack/components/navigation/run-fastmapping-algorithm/).
+For extended documentation, architecture details, and tutorials, refer to the [Robotics AI Suite FastMapping Guide](https://developer.robotics.intel.com/development-stack/components/optimized_solutions/run-fastmapping-algorithm/).
 
 ---
 
@@ -220,7 +220,8 @@ fastmapping/
         │   └── fast_mapping_lib/  # Core volumetric mapping engine (Supereight / OctoMap)
         ├── tests/              # Unit, negative, and integration test suites
         ├── humble/debian/      # Debian changelog for ROS 2 Humble
-        └── jazzy/debian/       # Debian changelog for ROS 2 Jazzy
+        ├── jazzy/debian/       # Debian changelog for ROS 2 Jazzy
+        └── lyrical/debian/     # Debian changelog for ROS 2 Lyrical
 ```
 
 ---
@@ -230,6 +231,7 @@ fastmapping/
 - **Supported Operating Systems and ROS Distributions:**
   - Ubuntu 22.04 LTS with ROS 2 Humble
   - Ubuntu 24.04 LTS with ROS 2 Jazzy
+  - Ubuntu 26.04 LTS with ROS 2 Lyrical
 - **System Preparation:**
   - Target system setup and prerequisites are documented in the [Platform Foundation Getting Started Guide](https://developer.robotics.intel.com/development-stack/platform_foundation/getting_started/).
 
@@ -251,6 +253,8 @@ sudo apt update && sudo apt install -y \
 ---
 
 ## Building and Packaging
+
+Set `ROS_DISTRO` to one of the supported ROS 2 distributions (`humble`, `jazzy`, or `lyrical`). The examples below use `jazzy`.
 
 ### Build Debian Packages Locally
 

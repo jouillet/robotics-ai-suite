@@ -20,8 +20,10 @@ ifeq ($(ROS_DISTRO),humble)
 	UBUNTU_CODENAME := jammy
 else ifeq ($(ROS_DISTRO),jazzy)
 	UBUNTU_CODENAME := noble
+else ifeq ($(ROS_DISTRO),lyrical)
+	UBUNTU_CODENAME := resolute
 else
-	$(error Unsupported ROS_DISTRO: $(ROS_DISTRO). Supported: humble, jazzy)
+	$(error Unsupported ROS_DISTRO: $(ROS_DISTRO). Supported: humble, jazzy, lyrical)
 endif
 
 UNAME_S := $(shell uname -s)

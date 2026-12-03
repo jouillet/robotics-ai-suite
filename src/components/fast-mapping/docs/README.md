@@ -81,6 +81,15 @@ Complete target platform configuration following the [Platform Foundation Gettin
 Install the pre-built Debian packages from the Robotics AI Suite repository:
 
 ::::{tab-set}
+:::{tab-item} **Lyrical**
+:sync: lyrical
+
+```bash
+sudo apt update
+sudo apt install -y ros-lyrical-fast-mapping
+```
+
+:::
 :::{tab-item} **Jazzy**
 :sync: jazzy
 
@@ -110,6 +119,14 @@ The `ros-${ROS_DISTRO}-fast-mapping` package includes a sample ROS 2 bag file fo
 Source the target ROS 2 environment in every terminal:
 
 ::::{tab-set}
+:::{tab-item} **Lyrical**
+:sync: lyrical
+
+```bash
+source /opt/ros/lyrical/setup.bash
+```
+
+:::
 :::{tab-item} **Jazzy**
 :sync: jazzy
 
@@ -281,6 +298,14 @@ FastMapping includes a reference launch pipeline combining an IntelÂ® RealSenseâ
 1. Install RTAB-Map ROS dependencies:
 
    ::::{tab-set}
+   :::{tab-item} **Lyrical**
+   :sync: lyrical
+
+   ```bash
+   sudo apt install -y ros-lyrical-rtabmap-ros
+   ```
+
+   :::
    :::{tab-item} **Jazzy**
    :sync: jazzy
 

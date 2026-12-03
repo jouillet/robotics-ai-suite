@@ -15,7 +15,12 @@
 
 #include "nav2_core/global_planner.hpp"
 #include "nav_msgs/msg/path.hpp"
+#ifdef ROS_DISTRO_LYRICAL
+#include "nav2_ros_common/lifecycle_node.hpp"
+#include "nav2_ros_common/node_utils.hpp"
+#else
 #include "nav2_util/lifecycle_node.hpp"
+#endif
 #include "nav2_util/costmap.hpp"
 #include "visualization_msgs/msg/marker_array.hpp"
 
@@ -31,12 +36,21 @@ namespace its_planner
 class ITSPlanner : public nav2_core::GlobalPlanner
 {
 public:
+#ifdef ROS_DISTRO_LYRICAL
+  using Nav2LifecycleNode = nav2::LifecycleNode;
+  using MarkerArrayPublisherPtr = nav2::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr;
+#else
+  using Nav2LifecycleNode = rclcpp_lifecycle::LifecycleNode;
+  using MarkerArrayPublisherPtr =
+    std::shared_ptr<LifecyclePublisher<visualization_msgs::msg::MarkerArray>>;
+#endif
+
   ITSPlanner() = default;
   ~ITSPlanner() = default;
 
   // plugin configure
   void configure(
-    const rclcpp_lifecycle::LifecycleNode::WeakPtr & parent, std::string name,
+    const Nav2LifecycleNode::WeakPtr & parent, std::string name,
     std::shared_ptr<tf2_ros::Buffer> tf,
     std::shared_ptr<nav2_costmap_2d::Costmap2DROS> costmap_ros) override;
 
@@ -54,6 +68,11 @@ public:
   nav_msgs::msg::Path createPlan(
     const geometry_msgs::msg::PoseStamped & start,
     const geometry_msgs::msg::PoseStamped & goal) override;
+#elif defined(ROS_DISTRO_LYRICAL)
+  nav_msgs::msg::Path createPlan(
+    const geometry_msgs::msg::PoseStamped & start, const geometry_msgs::msg::PoseStamped & goal,
+    const std::vector<geometry_msgs::msg::PoseStamped> & viapoints,
+    std::function<bool()> cancel_checker) override;
 #else
   nav_msgs::msg::Path createPlan(
     const geometry_msgs::msg::PoseStamped & start, const geometry_msgs::msg::PoseStamped & goal,
@@ -64,10 +83,10 @@ private:
   // TF buffer
   std::shared_ptr<tf2_ros::Buffer> tf_;
 
-  std::shared_ptr<LifecyclePublisher<visualization_msgs::msg::MarkerArray>> marker_pub_;
+  MarkerArrayPublisherPtr marker_pub_;
 
   // node ptr
-  nav2_util::LifecycleNode::SharedPtr node_;
+  Nav2LifecycleNode::SharedPtr node_;
 
   // Global Costmap
   nav2_costmap_2d::Costmap2D * costmap_;

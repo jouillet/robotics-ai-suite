@@ -972,7 +972,7 @@ void Octree<T>::build_octant_list(
     Eigen::Vector3f voxelPos = origin;
     const float dist = (camera - origin).norm();
 
-    auto is_voxel_valid = [=](const Eigen::Vector3f & v) {
+    auto is_voxel_valid = [this](const Eigen::Vector3f & v) {
       return (
         (v.x() >= 0) && (v.x() < size_) && (v.y() >= 0) && (v.y() < size_) && (v.z() >= 0) &&
         (v.z() < size_));
@@ -1014,7 +1014,7 @@ void Octree<T>::build_octant_list(
       step_size = compute_step_size();
 
       // Compute depth in the tree depending on the current step - distance in the ray
-      auto step_to_tree_depth = [=]() {
+      auto step_to_tree_depth = [this, voxel_size, step_size]() {
         return static_cast<int>(floorf(std::log2f(voxel_size / step_size)) + max_level_);
       };
       tree_depth = step_to_tree_depth();

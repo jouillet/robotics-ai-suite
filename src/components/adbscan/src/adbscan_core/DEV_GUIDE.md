@@ -53,7 +53,7 @@ ADBSCAN resolves this by dynamically scaling $\epsilon(x)$ and $MinPts(x)$ as a 
 - **CMake**: Version 3.16 or higher.
 - **Build System**:
   - `adbscan_core` uses `ament_cmake` as its packaging buildtool.
-  - To build from source, an active ROS 2 environment (Humble or Jazzy) or an `ament_cmake` workspace is required.
+  - To build from source, an active ROS 2 environment (Humble, Jazzy, or Lyrical) or an `ament_cmake` workspace is required.
   - Once built and installed, downstream consumers can link `adbscan_core` in standard CMake projects using `find_package(adbscan_core REQUIRED)` as long as the install prefix is included in `CMAKE_PREFIX_PATH`.
 - **Optional (Hardware Acceleration)**:
   - Intel® oneAPI Base Toolkit (DPC++ compiler, SYCL runtime).
@@ -66,7 +66,7 @@ ADBSCAN resolves this by dynamically scaling $\epsilon(x)$ and $MinPts(x)$ as a 
 
 ### Option A: Install from Debian Packages (Recommended on Ubuntu)
 
-If you are on Ubuntu 22.04 (Humble) or Ubuntu 24.04 (Jazzy) with the appropriate repositories configured:
+If you are on Ubuntu 22.04 (Humble), Ubuntu 24.04 (Jazzy), or Ubuntu 26.04 (Resolute / Lyrical) with the appropriate repositories configured:
 
 ```bash
 sudo apt update

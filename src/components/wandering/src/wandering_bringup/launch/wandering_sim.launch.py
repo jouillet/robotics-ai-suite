@@ -155,6 +155,14 @@ def generate_launch_description():  # pylint: disable=too-many-locals
         ],
     )
 
+    # point_cloud_xyz pairs image_rect with camera_info from the same
+    # namespace. The gz camera publishes one shared camera_info stream that is
+    # bridged only to the color topic, so remap the derived aligned-depth
+    # camera_info name onto it.
+    aligned_depth_camera_info_topic = PythonExpression(
+        ["'", aligned_depth_topic, "'.rsplit('/', 1)[0] + '/camera_info'"]
+    )
+
     depth_to_cloud = Node(
         package="depth_image_proc",
         executable="point_cloud_xyz_node",
@@ -163,6 +171,7 @@ def generate_launch_description():  # pylint: disable=too-many-locals
         parameters=[{"use_sim_time": use_sim_time}],
         remappings=[
             ("image_rect", aligned_depth_topic),
+            (aligned_depth_camera_info_topic, rgb_camera_info_topic),
             ("points", cloud_topic),
         ],
     )
@@ -267,9 +276,7 @@ def generate_launch_description():  # pylint: disable=too-many-locals
     cloud_ready_message = LogInfo(
         msg="RGB-D cloud received. Starting SLAM, Nav2, and ADBSCAN perception."
     )
-    map_ready_message = LogInfo(
-        msg="Map received. Starting Wandering and visualization."
-    )
+    map_ready_message = LogInfo(msg="Map received. Starting Wandering and visualization.")
 
     return LaunchDescription(
         [

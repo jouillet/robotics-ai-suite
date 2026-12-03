@@ -1,22 +1,33 @@
 #! /usr/bin/python3
-# Copyright (C) 2025 Intel Corporation
+# Copyright (C) 2025-2026 Intel Corporation
 # SPDX-License-Identifier: Apache-2.0
 
-"""Common helper functions for pytest-based tests."""
+"""Common helper functions and ROS 2 test harness for FastMapping E2E tests."""
 
-import logging
+import array
 import os
 import signal
 import subprocess
 import time
-import re
-from PIL import Image, ImageChops
 
-DIFF_SIZE_BYTES_THRESHOLD = 2000
-PIXEL_DIFF_THRESHOLD_PERCENTAGE = 0.0059
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
+from geometry_msgs.msg import TransformStamped
+from nav_msgs.msg import OccupancyGrid
+from sensor_msgs.msg import CameraInfo, Image
+from tf2_msgs.msg import TFMessage
+from visualization_msgs.msg import Marker, MarkerArray
 
-DEFAULT_RESOLUTION = '1680x1050x24'
-DEFAULT_DISPLAY = ':10.0'
+
+DEFAULT_FRAME_ID = "camera_color_optical_frame"
+DEFAULT_MAP_FRAME = "map"
+DEFAULT_IMAGE_WIDTH = 160
+DEFAULT_IMAGE_HEIGHT = 120
+DEFAULT_FOCAL_LENGTH = 100.0
+# Rotation quaternion mapping optical frame (+Z forward, +X right, +Y down)
+# into map frame (+X forward, +Y left, +Z up): (-0.5, 0.5, -0.5, 0.5).
+OPTICAL_TO_MAP_QUAT = (-0.5, 0.5, -0.5, 0.5)
 
 
 def wait_for_process_ready(process, max_wait=15, node_name="/fast_mapping_node"):
@@ -33,17 +44,18 @@ def wait_for_process_ready(process, max_wait=15, node_name="/fast_mapping_node")
     start_time = time.time()
     while time.time() - start_time < max_wait:
         if process.poll() is not None:
-            # Process has terminated early, might be an error
             return False
         if node_name:
             try:
                 result = subprocess.run(
                     ["ros2", "node", "list"],
-                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                    timeout=5, check=False, text=True
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    timeout=5,
+                    check=False,
+                    text=True,
                 )
                 if node_name in result.stdout:
-                    # Brief pause for node subscribers and publishers to register
                     time.sleep(0.5)
                     return True
             except (subprocess.TimeoutExpired, FileNotFoundError):
@@ -73,14 +85,14 @@ def wait_for_log_message(log_file_path, expected_message, process=None, max_wait
                 with open(log_file_path, "r", encoding="utf-8") as log_f:
                     if expected_message in log_f.read():
                         return True
-            except (IOError, OSError):
+            except OSError:
                 pass
         time.sleep(0.2)
     if os.path.exists(log_file_path):
         try:
             with open(log_file_path, "r", encoding="utf-8") as log_f:
                 return expected_message in log_f.read()
-        except (IOError, OSError):
+        except OSError:
             pass
     return False
 
@@ -91,10 +103,11 @@ def terminate_process_gracefully(process):
     Args:
         process: subprocess.Popen object to terminate
     """
+    if process is None:
+        return
     try:
         os.killpg(os.getpgid(process.pid), signal.SIGINT)
     except ProcessLookupError:
-        # Process already exited
         pass
     try:
         process.wait(timeout=5)
@@ -113,12 +126,15 @@ def check_fast_mapping_availability():
         tuple: (bool, str) - (is_available, error_message)
     """
     try:
-        # Check if the ROS2 package and executable exist without running the node
         result = subprocess.run(
             ["ros2", "pkg", "executables", "fast_mapping"],
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10, check=False
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=10,
+            check=False,
+            text=True,
         )
-        if result.returncode != 0:
+        if result.returncode != 0 or "fast_mapping_node" not in result.stdout:
             return False, "fast_mapping_node is not available via ros2."
     except (FileNotFoundError, subprocess.TimeoutExpired):
         return False, "ros2 or fast_mapping_node is not available."
@@ -126,16 +142,29 @@ def check_fast_mapping_availability():
     return True, ""
 
 
-def start_fast_mapping_node():
-    """Start fast_mapping_node as a background process.
+def start_fast_mapping_node(parameters=None, log_file=None):
+    """Start fast_mapping_node as a background process with optional ROS parameters.
+
+    Args:
+        parameters: optional dict of parameter names to values
+        log_file: optional open file object for stdout/stderr redirection
 
     Returns:
         subprocess.Popen: The started process
     """
-    return subprocess.Popen(
-        ["ros2", "run", "fast_mapping", "fast_mapping_node"],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        start_new_session=True
+    cmd = ["ros2", "run", "fast_mapping", "fast_mapping_node"]
+    if parameters:
+        cmd.append("--ros-args")
+        for key, value in parameters.items():
+            cmd.extend(["-p", f"{key}:={value}"])
+
+    stdout_target = log_file if log_file is not None else subprocess.PIPE
+    return subprocess.Popen(  # pylint: disable=consider-using-with
+        cmd,
+        stdout=stdout_target,
+        stderr=subprocess.STDOUT,
+        start_new_session=True,
+        text=True,
     )
 
 
@@ -149,197 +178,247 @@ def check_log_for_crashes(log_file_path):
         bool: True if no crashes found, False if crashes detected
     """
     try:
-        with open(log_file_path, 'r', encoding='utf-8') as log_file:
+        with open(log_file_path, "r", encoding="utf-8") as log_file:
             content = log_file.read().lower()
-
-            if 'segmentation fault' in content:
+            if "segmentation fault" in content or "core dumped" in content:
                 return False
-
-            if 'core dumped' in content:
-                return False
-
-    except FileNotFoundError:
-        return False
-    except (IOError, OSError):
+    except OSError:
         return False
 
     return True
 
 
-def start_ros_bag_playback(bag_path, loop=False):
-    """Start ROS bag playback as a background process.
+def create_depth_image_bytes(
+    width=DEFAULT_IMAGE_WIDTH,
+    height=DEFAULT_IMAGE_HEIGHT,
+    default_depth_mm=2000,
+    row_depth_fn=None,
+):
+    """Build a 16UC1 depth buffer (little-endian uint16 millimeters).
 
     Args:
-        bag_path: path to the ROS bag file or directory
-        loop: whether to loop the bag playback
+        width: image width in pixels
+        height: image height in pixels
+        default_depth_mm: uniform depth in millimeters when row_depth_fn is None
+        row_depth_fn: optional callable(y, x) -> int depth in millimeters
 
     Returns:
-        subprocess.Popen: The started process
+        bytes: raw 16UC1 image data
     """
-    cmd = ["ros2", "bag", "play", bag_path]
-    if loop:
-        cmd.append("--loop")
-
-    return subprocess.Popen(
-        cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        start_new_session=True
-    )
-
-
-def check_ros_topic_available(topic_name, timeout=10):
-    """Check if a ROS topic is available and publishing data.
-
-    Args:
-        topic_name: name of the ROS topic to check
-        timeout: timeout in seconds to wait for topic data
-
-    Returns:
-        tuple: (bool, str) - (is_available, error_message)
-    """
-    try:
-        result = subprocess.run(
-            ["ros2", "topic", "echo", topic_name, "--once"],
-            capture_output=True,
-            text=True,
-            timeout=timeout,
-            check=False
+    if row_depth_fn is None:
+        pixels = array.array("H", [default_depth_mm] * (width * height))
+    else:
+        pixels = array.array(
+            "H",
+            (
+                max(0, min(65535, int(row_depth_fn(y, x))))
+                for y in range(height)
+                for x in range(width)
+            ),
         )
-        if result.returncode == 0:
-            return True, ""
-        return False, f"Topic {topic_name} not available or no data published"
-    except subprocess.TimeoutExpired:
-        return False, f"Timeout waiting for data on topic {topic_name}"
-    except FileNotFoundError:
-        return False, "ros2 command not available"
+    return pixels.tobytes()
 
 
-def start_virtual_display(display=DEFAULT_DISPLAY, resolution=DEFAULT_RESOLUTION):
-    """Start Xvfb virtual display for headless GUI testing.
+def world_to_grid_cell(grid_msg, world_x, world_y):
+    """Convert world (x, y) coordinates in meters to OccupancyGrid (gx, gy) indices.
 
     Args:
-        display: X display number to use
-        resolution: display resolution in format WIDTHxHEIGHTxDEPTH
+        grid_msg: nav_msgs.msg.OccupancyGrid
+        world_x: x coordinate in map frame (meters)
+        world_y: y coordinate in map frame (meters)
 
     Returns:
-        subprocess.Popen: The started Xvfb process
+        tuple: (int, int) - (gx, gy) grid indices
     """
-    return subprocess.Popen(
-        ["Xvfb", f"{display}", "-ac", "-screen", "0", resolution],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        start_new_session=True
-    )
+    res = grid_msg.info.resolution
+    origin_x = grid_msg.info.origin.position.x
+    origin_y = grid_msg.info.origin.position.y
+    gx = int((world_x - origin_x) / res)
+    gy = int((world_y - origin_y) / res)
+    return gx, gy
 
 
-def start_rviz_with_config(config_path, display=DEFAULT_DISPLAY):
-    """Start RViz2 with specified configuration file.
+def get_grid_patch_values(grid_msg, world_x, world_y, half_window=2):
+    """Return OccupancyGrid cell values in a square patch around world (x, y).
 
     Args:
-        config_path: path to RViz configuration file
-        display: X display to use
+        grid_msg: nav_msgs.msg.OccupancyGrid
+        world_x: center x coordinate in map frame (meters)
+        world_y: center y coordinate in map frame (meters)
+        half_window: patch radius in grid cells
 
     Returns:
-        subprocess.Popen: The started RViz process
+        list[int]: cell values within the patch
     """
-    env = os.environ.copy()
-    env["DISPLAY"] = display
+    cx, cy = world_to_grid_cell(grid_msg, world_x, world_y)
+    width = grid_msg.info.width
+    height = grid_msg.info.height
+    values = []
+    for dy in range(-half_window, half_window + 1):
+        for dx in range(-half_window, half_window + 1):
+            gx = cx + dx
+            gy = cy + dy
+            if 0 <= gx < width and 0 <= gy < height:
+                values.append(grid_msg.data[gy * width + gx])
+    return values
 
-    return subprocess.Popen(
-        ["rviz2", "--display-config", config_path],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        start_new_session=True,
-        env=env
-    )
 
+class FastMappingTestHarness(Node):  # pylint: disable=too-many-instance-attributes
+    """ROS 2 test harness node for publishing synthetic sensor data and receiving maps."""
 
-def is_same_image(img_ref: str, img_result: str, pixel_threshold=PIXEL_DIFF_THRESHOLD_PERCENTAGE,
-                  fail_on_size=True, diff_output_dir=None):
-    """Compare two images and check if they are the same or very similar.
+    def __init__(
+        self,
+        info_topic="camera/aligned_depth_to_color/camera_info",
+        depth_topic="camera/aligned_depth_to_color/image_raw",
+    ):
+        super().__init__("fast_mapping_e2e_harness")
 
-    Args:
-        img_ref: path to reference image
-        img_result: path to result image
-        pixel_threshold: threshold for pixel difference percentage
-        fail_on_size: whether to fail if image sizes differ significantly
-        diff_output_dir: directory to save diff image (optional)
+        sensor_qos = QoSProfile(
+            history=HistoryPolicy.KEEP_LAST,
+            depth=10,
+            reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.VOLATILE,
+        )
+        map_qos = QoSProfile(
+            history=HistoryPolicy.KEEP_LAST,
+            depth=5,
+            reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL,
+        )
 
-    Returns:
-        bool: True if images are the same or very similar, False otherwise
-    """
-    logging.info("Comparing image: '%s' to image '%s'", img_ref, img_result)
-    reference_image = Image.open(img_ref)
-    result_image = Image.open(img_result)
+        self.info_pub = self.create_publisher(CameraInfo, info_topic, sensor_qos)
+        self.depth_pub = self.create_publisher(Image, depth_topic, sensor_qos)
+        self.tf_pub = self.create_publisher(TFMessage, "/tf", sensor_qos)
 
-    if (reference_image.mode != result_image.mode) or (reference_image.size != result_image.size) \
-            or (reference_image.getbands() != result_image.getbands()):
-        logging.error("There are differences between images (different picture size/mode/band) !!")
+        self.latest_map = None
+        self.map_messages = []
+        self.latest_fused_map = None
+        self.fused_map_messages = []
+        self.deleteall_received = False
+
+        self.map_sub = self.create_subscription(
+            OccupancyGrid, "/world/map", self._on_map, map_qos
+        )
+        self.fused_sub = self.create_subscription(
+            MarkerArray, "/world/fused_map", self._on_fused_map, map_qos
+        )
+
+    def _on_map(self, msg):
+        self.latest_map = msg
+        self.map_messages.append(msg)
+
+    def _on_fused_map(self, msg):
+        for marker in msg.markers:
+            if marker.action == Marker.DELETEALL:
+                self.deleteall_received = True
+        # Record non-empty ADD markers separately from initial/exit DELETEALL markers
+        if any(
+            m.action == Marker.ADD and len(m.points) > 0 for m in msg.markers
+        ):
+            self.latest_fused_map = msg
+            self.fused_map_messages.append(msg)
+
+    def publish_tf(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+        self,
+        parent_frame=DEFAULT_MAP_FRAME,
+        child_frame=DEFAULT_FRAME_ID,
+        translation=(0.0, 0.0, 0.5),
+        rotation=(0.0, 0.0, 0.0, 1.0),
+        stamp=None,
+    ):
+        """Publish a transform on /tf."""
+        if stamp is None:
+            stamp = self.get_clock().now().to_msg()
+
+        tf_stamped = TransformStamped()
+        tf_stamped.header.stamp = stamp
+        tf_stamped.header.frame_id = parent_frame
+        tf_stamped.child_frame_id = child_frame
+        tf_stamped.transform.translation.x = float(translation[0])
+        tf_stamped.transform.translation.y = float(translation[1])
+        tf_stamped.transform.translation.z = float(translation[2])
+        tf_stamped.transform.rotation.x = float(rotation[0])
+        tf_stamped.transform.rotation.y = float(rotation[1])
+        tf_stamped.transform.rotation.z = float(rotation[2])
+        tf_stamped.transform.rotation.w = float(rotation[3])
+
+        tf_msg = TFMessage(transforms=[tf_stamped])
+        self.tf_pub.publish(tf_msg)
+
+    def publish_camera_frame(  # pylint: disable=too-many-arguments,too-many-positional-arguments
+        self,
+        depth_bytes,
+        width=DEFAULT_IMAGE_WIDTH,
+        height=DEFAULT_IMAGE_HEIGHT,
+        fx=DEFAULT_FOCAL_LENGTH,
+        fy=DEFAULT_FOCAL_LENGTH,
+        frame_id=DEFAULT_FRAME_ID,
+        encoding="16UC1",
+        stamp=None,
+    ):
+        """Publish synchronized CameraInfo and depth Image with identical timestamps."""
+        if stamp is None:
+            stamp = self.get_clock().now().to_msg()
+
+        info_msg = CameraInfo()
+        info_msg.header.stamp = stamp
+        info_msg.header.frame_id = frame_id
+        info_msg.width = width
+        info_msg.height = height
+        ppx = width / 2.0
+        ppy = height / 2.0
+        info_msg.k = [fx, 0.0, ppx, 0.0, fy, ppy, 0.0, 0.0, 1.0]
+
+        img_msg = Image()
+        img_msg.header.stamp = stamp
+        img_msg.header.frame_id = frame_id
+        img_msg.width = width
+        img_msg.height = height
+        img_msg.encoding = encoding
+        img_msg.is_bigendian = 0
+        img_msg.step = width * 2 if depth_bytes else 0
+        img_msg.data = depth_bytes
+
+        self.info_pub.publish(info_msg)
+        self.depth_pub.publish(img_msg)
+
+    def stream_scene_until_mapped(
+        self,
+        depth_bytes,
+        condition_fn,
+        parent_frame=DEFAULT_MAP_FRAME,
+        child_frame=DEFAULT_FRAME_ID,
+        translation=(0.0, 0.0, 0.5),
+        rotation=OPTICAL_TO_MAP_QUAT,
+        width=DEFAULT_IMAGE_WIDTH,
+        height=DEFAULT_IMAGE_HEIGHT,
+        timeout=15.0,
+        publish_period=0.15,
+    ):  # pylint: disable=too-many-arguments,too-many-positional-arguments
+        """Continuously publish TF + depth frames and spin until condition_fn(self) is True."""
+        start_time = time.time()
+        last_pub = 0.0
+        while time.time() - start_time < timeout:
+            now = time.time()
+            if now - last_pub >= publish_period:
+                stamp = self.get_clock().now().to_msg()
+                self.publish_tf(
+                    parent_frame=parent_frame,
+                    child_frame=child_frame,
+                    translation=translation,
+                    rotation=rotation,
+                    stamp=stamp,
+                )
+                self.publish_camera_frame(
+                    depth_bytes=depth_bytes,
+                    width=width,
+                    height=height,
+                    frame_id=child_frame,
+                    stamp=stamp,
+                )
+                last_pub = now
+
+            rclpy.spin_once(self, timeout_sec=0.05)
+            if condition_fn(self):
+                return True
         return False
-
-    # if img size larger than DIFF_SIZE_BYTES_THRESHOLD bytes fail
-    size_diff = abs(os.path.getsize(img_ref) - os.path.getsize(img_result))
-    if size_diff > DIFF_SIZE_BYTES_THRESHOLD:
-        logging.error("There is more than %s bytes difference between image sizes "
-                      "on disk: %s!", DIFF_SIZE_BYTES_THRESHOLD, size_diff)
-        if fail_on_size:
-            logging.debug("Failing because of difference in physical disk picture size")
-            return False
-
-    try:
-        diff_pixels = ImageChops.difference(reference_image, result_image)
-        # writing an image with only the different pixels
-        if diff_output_dir is not None:
-            diff_pixels.save(os.path.join(diff_output_dir, "diff.png"))
-
-        pairs = zip(reference_image.getdata(), result_image.getdata())
-        # compare non-grey images
-        diff_percentage = sum(abs(c1 - c2) for p1, p2 in pairs for c1, c2 in zip(p1, p2))
-
-        ncomponents = result_image.size[0] * result_image.size[1] * 3
-        percentage = (diff_percentage / 255.0 * 100) / ncomponents
-
-        if percentage >= pixel_threshold:
-            logging.error("Images differ with percentage: %s while threshold is:"
-                          " %s... !!", percentage, pixel_threshold)
-            return False
-    except Exception as e:
-        logging.error("Image comparison error: %s", str(e))
-        raise
-    logging.info("Images are the same or very very similar")
-    return True
-
-
-def compare_images_with_gm(reference_path, screenshot_path, tolerance=1000.0):
-    """Compare two images using GraphicsMagick and return if they're similar within tolerance.
-
-    Args:
-        reference_path: path to reference image
-        screenshot_path: path to screenshot image
-        tolerance: maximum allowed difference metric
-
-    Returns:
-        tuple: (bool, float) - (images_similar, difference_metric)
-    """
-    try:
-        result = subprocess.run(
-            ["gm", "compare", "-metric", "MAE", reference_path, screenshot_path],
-            capture_output=True,
-            text=True,
-            check=False
-        )
-
-        # Parse the difference metric from stderr
-        match = re.search(r'(\d+\.?\d*)', result.stderr)
-        if match:
-            difference = float(match.group(1))
-            return difference <= tolerance, difference
-        # If we can't parse the result but no error occurred, assume similar
-        if result.returncode == 0:
-            return True, 0.0
-
-        return False, float('inf')
-
-    except (FileNotFoundError, subprocess.SubprocessError):
-        return False, float('inf')

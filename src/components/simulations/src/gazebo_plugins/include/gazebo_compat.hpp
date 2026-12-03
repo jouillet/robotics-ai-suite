@@ -16,7 +16,7 @@
  *
  */
 
-// Gazebo Compatibility Layer for Fortress (6.x) and Harmonic (8.x+)
+// Gazebo Compatibility Layer for Fortress, Harmonic (8.x) and Jetty (10.x)
 
 #ifndef GAZEBO_COMPAT_HPP_
 #define GAZEBO_COMPAT_HPP_
@@ -52,8 +52,10 @@ namespace gz_transport = gz::transport;
 namespace gz_msgs = gz::msgs;
 namespace gz_math = gz::math;
 
-// Plugin registration macro
+// Plugin registration macros
 #define GAZEBO_ADD_PLUGIN(classname, ...) GZ_ADD_PLUGIN(classname, __VA_ARGS__)
+#define GAZEBO_ADD_PLUGIN_ALIAS(classname, ...)                                \
+  GZ_ADD_PLUGIN_ALIAS(classname, __VA_ARGS__)
 
 #else
 // Gazebo Fortress (6.x) - use gz headers from system paths
@@ -88,9 +90,13 @@ namespace gz_math = gz::math;
 // Plugin registration macro - try GZ first, fallback to IGNITION
 #ifdef GZ_ADD_PLUGIN
 #define GAZEBO_ADD_PLUGIN(classname, ...) GZ_ADD_PLUGIN(classname, __VA_ARGS__)
+#define GAZEBO_ADD_PLUGIN_ALIAS(classname, ...)                                \
+  GZ_ADD_PLUGIN_ALIAS(classname, __VA_ARGS__)
 #else
 #define GAZEBO_ADD_PLUGIN(classname, ...)                                      \
   IGNITION_ADD_PLUGIN(classname, __VA_ARGS__)
+#define GAZEBO_ADD_PLUGIN_ALIAS(classname, ...)                                \
+  IGNITION_ADD_PLUGIN_ALIAS(classname, __VA_ARGS__)
 #endif
 
 #endif

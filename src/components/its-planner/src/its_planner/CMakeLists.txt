@@ -85,6 +85,10 @@ if(ROS_DISTRO STREQUAL "jazzy")
   target_compile_definitions(${library_name} PUBLIC "ROS_DISTRO_JAZZY")
 endif()
 
+if(ROS_DISTRO STREQUAL "lyrical")
+  target_compile_definitions(${library_name} PUBLIC "ROS_DISTRO_LYRICAL")
+endif()
+
 pluginlib_export_plugin_description_file(nav2_core global_planner_plugin.xml)
 
 install(TARGETS ${library_name}
@@ -124,6 +128,20 @@ else()
     navigate_w_recovery_jazzy.xml
     DESTINATION share/${PROJECT_NAME}
   )
+  if(ROS_DISTRO STREQUAL "lyrical")
+    install(FILES nav2_params_jazzy.yaml
+      DESTINATION share/${PROJECT_NAME}
+      RENAME nav2_params_lyrical.yaml
+    )
+    install(FILES nav2_params_dubins_jazzy.yaml
+      DESTINATION share/${PROJECT_NAME}
+      RENAME nav2_params_dubins_lyrical.yaml
+    )
+    install(FILES navigate_w_recovery_jazzy.xml
+      DESTINATION share/${PROJECT_NAME}
+      RENAME navigate_w_recovery_lyrical.xml
+    )
+  endif()
 endif()
 
 if(BUILD_TESTING)
@@ -140,6 +158,7 @@ its_enable_debian_package(
   PACKAGE_BASENAME "its-planner"
   PACKAGE_DESCRIPTION "Intelligent Sampling and Two-Way Search"
   BUILD_DEPENDS
+    "libboost-serialization-dev"
     "ros-${ROS_DISTRO}-ament-cmake"
     "ros-${ROS_DISTRO}-ament-cmake-gtest"
     "ros-${ROS_DISTRO}-rcl"
@@ -175,8 +194,6 @@ its_enable_debian_package(
     "ros-${ROS_DISTRO}-builtin-interfaces"
     "ros-${ROS_DISTRO}-tf2-ros"
     "ros-${ROS_DISTRO}-pluginlib"
-    "ros-${ROS_DISTRO}-robotics-sdk-license"
-    "libboost-serialization1.74.0"
 )
 
 ament_package()

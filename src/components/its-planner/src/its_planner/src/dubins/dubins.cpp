@@ -432,7 +432,8 @@ int dubins_shortest_path_with_tolerance(
   double newFinalHeading;
 
   for (size_t j = 0; j < numHeadings; j++) {
-    newFinalHeading = lerp(q1[2] - yaw_tolerance, q1[2] + yaw_tolerance, j / (double)numHeadings);
+    newFinalHeading =
+      dubins_lerp(q1[2] - yaw_tolerance, q1[2] + yaw_tolerance, j / (double)numHeadings);
     double q1_new[3] = {q1[0], q1[1], newFinalHeading};
 
     errcode = dubins_intermediate_results(&in, q0, q1_new, rho);
@@ -525,7 +526,8 @@ vector<pair<double, double>> linear_interpolation(
   path_segment.reserve(num_steps);
   double inc = 1.0 / num_steps;
   for (double i = 0; i < 1.0; i += inc) {
-    path_segment.push_back({lerp(curr_pose[0], endX, i), lerp(curr_pose[1], endY, i)});
+    path_segment.push_back(
+      {dubins_lerp(curr_pose[0], endX, i), dubins_lerp(curr_pose[1], endY, i)});
   }
 
   // Update curr pos

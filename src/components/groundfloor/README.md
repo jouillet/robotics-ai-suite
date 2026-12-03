@@ -29,9 +29,10 @@ This application supports the following ROS2 distributions:
 |-------------------|----------------|--------|
 | Humble | 22.04 LTS | ✅ Fully Supported |
 | Jazzy | 24.04 LTS | ✅ Fully Supported |
+| Lyrical | 26.04 LTS | ✅ Fully Supported |
 
 > [!NOTE]
-> The application has been tested and validated on both distributions. A unified launch system (`twist_bridge`) automatically handles distribution-specific differences to ensure consistent behavior.
+> The application has been tested and validated on all of these distributions. A unified launch system (`twist_bridge`) automatically handles distribution-specific differences to ensure consistent behavior.
 
 ### System Requirements
 
@@ -42,7 +43,7 @@ Prepare the target system following the [official documentation](https://develop
 To build a Debian package, set the `ROS_DISTRO` environment variable to your target ROS2 distribution and run the build command:
 
 ```bash
-export ROS_DISTRO=humble  # or jazzy
+export ROS_DISTRO=humble  # or jazzy, lyrical
 make build
 ```
 
@@ -59,7 +60,7 @@ make clean
 Source your ROS2 environment and install the Debian package:
 
 ```bash
-export ROS_DISTRO=humble  # or jazzy
+export ROS_DISTRO=humble  # or jazzy, lyrical
 source /opt/ros/${ROS_DISTRO}/setup.bash
 sudo apt update
 sudo apt install ./ros-${ROS_DISTRO}-pointcloud-groundfloor-segmentation*.deb
@@ -76,7 +77,7 @@ source install/setup.bash
 To run unit tests with your target ROS distribution:
 
 ```bash
-export ROS_DISTRO=humble  # or jazzy
+export ROS_DISTRO=humble  # or jazzy, lyrical
 make test
 ```
 
@@ -160,7 +161,7 @@ where `<camera_name>` is a command-line parameter for the launch command (defaul
 **Launch the segmentation node:**
 
 ```bash
-export ROS_DISTRO=humble  # or jazzy
+export ROS_DISTRO=humble  # or jazzy, lyrical
 source /opt/ros/${ROS_DISTRO}/setup.bash
 source install/setup.bash
 ros2 launch pointcloud_groundfloor_segmentation realsense_groundfloor_segmentation_launch.py
@@ -233,14 +234,14 @@ This use case integrates the groundfloor segmentation with the Aaeon robot's nav
 Different ROS2 distributions handle teleop keyboard differently:
 
 - **Humble** uses `Twist` messages
-- **Jazzy** uses `TwistStamped` messages
+- **Jazzy** and **Lyrical** use `TwistStamped` messages
 
 This necessitated maintaining separate procedures. A unified solution with a `twist_bridge` node now handles these differences automatically.
 
 **Unified Quick Start (Works on All Distributions):**
 
 ```bash
-export ROS_DISTRO=humble  # or jazzy
+export ROS_DISTRO=humble  # or jazzy, lyrical
 source /opt/ros/${ROS_DISTRO}/setup.bash
 ros2 launch pointcloud_groundfloor_segmentation aaeon_complete_system_launch.py
 TURTLEBOT3_MODEL=aaeon ros2 run turtlebot3_teleop teleop_keyboard
@@ -274,15 +275,15 @@ If you prefer to configure the system manually, open three terminal sessions:
 Terminal 1 - Establish camera transform:
 
 ```bash
-export ROS_DISTRO=humble  # or jazzy
+export ROS_DISTRO=humble  # or jazzy, lyrical
 source /opt/ros/${ROS_DISTRO}/setup.bash
-ros2 run tf2_ros static_transform_publisher 0 0 0.1 0 0 0 1 /base_link /camera_link
+ros2 run tf2_ros static_transform_publisher --z 0.1 --frame-id base_link --child-frame-id camera_link
 ```
 
 Terminal 2 - Establish map-to-odometry transform:
 
 ```bash
-ros2 run tf2_ros static_transform_publisher 0 0 0 0 0 0 1 /map /odom
+ros2 run tf2_ros static_transform_publisher --frame-id map --child-frame-id odom
 ```
 
 Terminal 3 - Launch segmentation with visualization:
@@ -298,7 +299,7 @@ This application can also process 3D pointcloud data directly from sensors such 
 **Launch the segmentation node:**
 
 ```bash
-export ROS_DISTRO=humble  # or jazzy
+export ROS_DISTRO=humble  # or jazzy, lyrical
 source /opt/ros/${ROS_DISTRO}/setup.bash
 source install/setup.bash
 ros2 launch pointcloud_groundfloor_segmentation pointcloud_groundfloor_segmentation_launch.py

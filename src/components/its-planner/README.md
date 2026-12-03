@@ -39,7 +39,7 @@ The build, test, and packaging targets come in two flavors:
 - **Containerized targets** (`container-*`) run everything inside a ROS 2 Docker container on the host, so no local ROS installation is required. These are recommended for most users and for CI.
 - **Native targets** (`build`, `test`, `package`) run directly and assume an already prepared ROS 2 environment (for example, inside the container or on a configured host).
 
-Set `ROS_DISTRO` to one of the supported ROS 2 distributions (`humble` or `jazzy`).
+Set `ROS_DISTRO` to one of the supported ROS 2 distributions (`humble`, `jazzy`, or `lyrical`).
 
 #### Build and test in a container
 
@@ -47,12 +47,16 @@ Set `ROS_DISTRO` to one of the supported ROS 2 distributions (`humble` or `jazzy
 ROS_DISTRO=humble make container-test
 # or
 ROS_DISTRO=jazzy make container-test
+# or
+ROS_DISTRO=lyrical make container-test
 ```
 
-This builds the patched upstream `nav2-msgs`/`nav2-amcl` packages, installs the per-package Debian build dependencies, and then builds and tests all ROS packages with colcon:
+This builds the patched upstream `nav2-msgs`/`nav2-amcl` packages (on Humble), installs the per-package Debian build dependencies, and then builds and tests all ROS packages with colcon:
 
 - `ros-${ROS_DISTRO}-its-planner`
-- `ros-${ROS_DISTRO}-its-relocalization`
+- `ros-${ROS_DISTRO}-its-pose-checker`
+- `ros-${ROS_DISTRO}-its-reloc-benchmarking`
+- `ros-${ROS_DISTRO}-its-relocalization-bringup`
 - `ros-${ROS_DISTRO}-its-send-localization`
 - `ros-${ROS_DISTRO}-nav2-bringup-collab`
 
@@ -62,6 +66,8 @@ This builds the patched upstream `nav2-msgs`/`nav2-amcl` packages, installs the 
 ROS_DISTRO=humble make container-package
 # or
 ROS_DISTRO=jazzy make container-package
+# or
+ROS_DISTRO=lyrical make container-package
 ```
 
 This produces native Debian packages with CPack (package versions are sourced from the per-distro changelog files). Generated `.deb` files are written to `build/debian-packages/packages/`.
@@ -71,7 +77,7 @@ This produces native Debian packages with CPack (package versions are sourced fr
 If you already have a matching ROS 2 environment sourced, you can run the native targets directly:
 
 ```bash
-source /opt/ros/$ROS_DISTRO/setup.bash   # ROS_DISTRO=humble or jazzy
+source /opt/ros/$ROS_DISTRO/setup.bash   # ROS_DISTRO=humble, jazzy, or lyrical
 make build     # colcon build only
 make test      # colcon build and test
 make package   # CPack Debian packages
@@ -85,10 +91,10 @@ make clean
 
 ### Install
 
-If Ubuntu 22.04 with Humble or Ubuntu 24.04 with Jazzy is used, source the matching ROS setup:
+If Ubuntu 22.04 with Humble, Ubuntu 24.04 with Jazzy, or Ubuntu 26.04 with Lyrical is used, source the matching ROS setup:
 
 ```bash
-source /opt/ros/$ROS_DISTRO/setup.bash   # ROS_DISTRO=humble or jazzy
+source /opt/ros/$ROS_DISTRO/setup.bash   # ROS_DISTRO=humble, jazzy, or lyrical
 ```
 
 Install the ``ros-${ROS_DISTRO}-its-planner`` Debian package from the Intel Robotics AI Suite APT repo:
@@ -194,11 +200,11 @@ planner_server:
 Run the following script to set environment variables (select your distro):
 
 ```bash
-source /opt/ros/$ROS_DISTRO/setup.bash        # ROS_DISTRO=humble or jazzy
+source /opt/ros/$ROS_DISTRO/setup.bash        # ROS_DISTRO=humble, jazzy, or lyrical
 export TURTLEBOT3_MODEL=waffle
 
 # Set Gazebo model path (variable name differs between distributions)
-if [ "$ROS_DISTRO" = "jazzy" ]; then
+if [ "$ROS_DISTRO" = "jazzy" ] || [ "$ROS_DISTRO" = "lyrical" ]; then
     export GZ_SIM_RESOURCE_PATH=$GZ_SIM_RESOURCE_PATH:/opt/ros/$ROS_DISTRO/share/turtlebot3_gazebo/models
 else
     export GAZEBO_MODEL_PATH=$GAZEBO_MODEL_PATH:/opt/ros/$ROS_DISTRO/share/turtlebot3_gazebo/models

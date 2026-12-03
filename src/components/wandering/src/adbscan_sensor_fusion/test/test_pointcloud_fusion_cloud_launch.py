@@ -23,7 +23,18 @@ def generate_test_description():
             Node(
                 package="tf2_ros",
                 executable="static_transform_publisher",
-                arguments=["1", "-2", "0.5", "0", "0", "0", "base_link", "camera_frame"],
+                arguments=[
+                    "--x",
+                    "1",
+                    "--y",
+                    "-2",
+                    "--z",
+                    "0.5",
+                    "--frame-id",
+                    "base_link",
+                    "--child-frame-id",
+                    "camera_frame",
+                ],
             ),
             Node(
                 package="adbscan_sensor_fusion",

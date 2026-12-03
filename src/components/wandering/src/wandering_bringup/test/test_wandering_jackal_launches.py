@@ -11,15 +11,10 @@ LAUNCH_DIRECTORY = Path(__file__).parents[1] / "launch"
 
 def test_standard_jackal_rviz_reads_namespaced_robot_description():
     """The standard RViz windows use the Clearpath driver's namespaced description."""
-    launch_source = (LAUNCH_DIRECTORY / "wandering_jackal.launch.py").read_text(
-        encoding="utf-8"
-    )
+    launch_source = (LAUNCH_DIRECTORY / "wandering_jackal.launch.py").read_text(encoding="utf-8")
 
     assert (
-        launch_source.count(
-            '("/robot_description", [robot_namespace, "/robot_description"])'
-        )
-        == 2
+        launch_source.count('("/robot_description", [robot_namespace, "/robot_description"])') == 2
     )
 
 

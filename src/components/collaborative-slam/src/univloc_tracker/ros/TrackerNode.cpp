@@ -55,7 +55,11 @@ bool TrackerNode::init()
   auto subscribe_image_topic =
     [this](ImageSubscriberFilter & sub, std::string topic, const std::string = "raw") {
       rclcpp::QoS qos{rclcpp::KeepAll()};
+#ifdef ROS_DISTRO_LYRICAL
+      sub.subscribe(this, topic, qos);
+#else
       sub.subscribe(this, topic, qos.get_rmw_qos_profile());
+#endif
     };
 #endif
 
@@ -161,8 +165,13 @@ bool TrackerNode::init()
                            accel_topic and gyro_topic");
         return false;
       }
+#ifdef ROS_DISTRO_LYRICAL
+      sub_acc_.subscribe(this, acc_topic_, qos);
+      sub_gyro_.subscribe(this, gyro_topic_, qos);
+#else
       sub_acc_.subscribe(this, acc_topic_, qos.get_rmw_qos_profile());
       sub_gyro_.subscribe(this, gyro_topic_, qos.get_rmw_qos_profile());
+#endif
       imu_sync_.connectInput(sub_acc_, sub_gyro_);
       imu_sync_.registerCallback(
         std::bind(

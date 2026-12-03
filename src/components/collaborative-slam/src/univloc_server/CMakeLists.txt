@@ -17,7 +17,9 @@ set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -ffast-math")
 # ----- Detect ROS distribution -----
 if(NOT DEFINED ENV{ROS_DISTRO})
   # Try to detect from CMAKE_PREFIX_PATH or other means
-  if(EXISTS "/opt/ros/jazzy")
+  if(EXISTS "/opt/ros/lyrical")
+    set(ROS_DISTRO "lyrical")
+  elseif(EXISTS "/opt/ros/jazzy")
     set(ROS_DISTRO "jazzy")
   elseif(EXISTS "/opt/ros/humble")
     set(ROS_DISTRO "humble")
@@ -31,13 +33,14 @@ endif()
 message(STATUS "Building for ROS ${ROS_DISTRO}")
 
 # Validate supported ROS distributions
-if(NOT ROS_DISTRO STREQUAL "humble" AND NOT ROS_DISTRO STREQUAL "jazzy")
-  message(WARNING "Unsupported ROS distribution: ${ROS_DISTRO}. Supported: humble, jazzy")
+if(NOT ROS_DISTRO STREQUAL "humble" AND NOT ROS_DISTRO STREQUAL "jazzy" AND NOT ROS_DISTRO STREQUAL "lyrical")
+  message(WARNING "Unsupported ROS distribution: ${ROS_DISTRO}. Supported: humble, jazzy, lyrical")
 endif()
 
 # ----- Build the ROS application -----
 
 find_package(ament_cmake REQUIRED)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 find_package(ament_lint_auto REQUIRED)
 find_package(cv_bridge REQUIRED)
 find_package(tf2 REQUIRED)
@@ -52,8 +55,8 @@ find_package(visualization_msgs REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(univloc_msgs REQUIRED)
 
-# ROS Jazzy specific packages
-if(ROS_DISTRO STREQUAL "jazzy")
+# ROS Jazzy and Lyrical specific packages
+if(ROS_DISTRO STREQUAL "jazzy" OR ROS_DISTRO STREQUAL "lyrical")
   find_package(ament_index_cpp REQUIRED)
 endif()
 
@@ -88,7 +91,7 @@ target_include_directories(
 
 if(NOT USE_PREBUILT_DEPS)
   # Set dependencies based on ROS distribution
-  if(ROS_DISTRO STREQUAL "jazzy")
+  if(ROS_DISTRO STREQUAL "jazzy" OR ROS_DISTRO STREQUAL "lyrical")
     set(dependencies
         rclcpp
         sensor_msgs
@@ -130,7 +133,7 @@ else()
   target_compile_definitions(${PROJECT_NAME} PUBLIC G2O_USE_VENDORED_CERES)
 
   # Set dependencies based on ROS distribution
-  if(ROS_DISTRO STREQUAL "jazzy")
+  if(ROS_DISTRO STREQUAL "jazzy" OR ROS_DISTRO STREQUAL "lyrical")
     set(dependencies
         rclcpp
         sensor_msgs
@@ -146,7 +149,7 @@ else()
         univloc_msgs
         ament_index_cpp
         DBoW2)
-    # Use standard g2o for Jazzy
+    # Use standard g2o for Jazzy and Lyrical
     find_package(g2o REQUIRED)
     target_link_libraries(${PROJECT_NAME} 
                           spdlog::spdlog
@@ -262,7 +265,6 @@ if(BUILD_TESTING)
 endif()
 ament_package()
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 configure_ros_debian_package_with_metadata(
   PACKAGE_NAME "ros-${ROS_DISTRO}-univloc-server"
   DESCRIPTION "Server node for Intel Collaborative SLAM"

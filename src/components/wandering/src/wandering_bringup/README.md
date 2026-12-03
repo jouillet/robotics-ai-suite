@@ -6,9 +6,10 @@ SPDX-License-Identifier: Apache-2.0
 
 # `wandering_bringup`
 
-`wandering_bringup` provides `wandering` platform bringup for Gazebo simulation
-and Clearpath Jackal hardware. It supports standard Nav2 navigation as well as
-object-sized obstacle detections produced by ADBSCAN from a fused point cloud.
+`wandering_bringup` provides `wandering` platform bringup for Gazebo simulation,
+Clearpath Jackal hardware, and the Unitree G1 humanoid robot. It supports
+standard Nav2 navigation as well as object-sized obstacle detections produced by
+ADBSCAN from a fused or 3D LiDAR point cloud.
 
 The package contains launch files, parameter files, and RViz configurations;
 the nodes that fuse sensor data and mark ADBSCAN obstacles are supplied by
@@ -88,14 +89,16 @@ validate the production sensor-fusion behavior.
 
 | Launch File | Type | Purpose | Consumed By / Notes |
 | :--- | :--- | :--- | :--- |
-| `wandering_jackal.launch.py` | Top-level entry point | Complete autonomous pipeline on Clearpath Jackal hardware (RealSense $\rightarrow$ `/scan`, RTAB-Map SLAM, Nav2, ADBSCAN perception, `wandering`, RViz). | Primary hardware launch |
+| `wandering_jackal.launch.py` | Top-level entry point | Complete autonomous pipeline on Clearpath Jackal hardware (RealSense $\rightarrow$ `/scan`, RTAB-Map SLAM, Nav2, ADBSCAN perception, `wandering`, RViz). | Primary Jackal hardware launch |
 | `wandering_jackal_manual_nav.launch.py` | Top-level entry point | Interactive manual navigation on Jackal with RViz Wandering Control panel for operator goals. | Includes `wandering_jackal.launch.py` |
+| `wandering_g1.launch.py` | Top-level entry point | Complete autonomous pipeline on Unitree G1 humanoid hardware (Livox Mid-360 $\rightarrow$ `/adbscan/points` + `/scan`, selectable `slam_toolbox` or `rtabmap`, Nav2, ADBSCAN, `compute_gate`, `wandering`, and web operator dashboard on port 8765). | Primary Unitree G1 hardware launch |
 | `wandering_sim.launch.py` | Top-level entry point | Primary simulation route: starts composed RGB-D TurtleBot3 Waffle (or custom robot), selectable SLAM (`rtabmap` or `slam_toolbox`), Nav2, ADBSCAN, and `wandering_app`. | Primary simulation launch |
 | `test_wandering_adbscan_scanonly_sim.launch.py` | Test entry point | Minimal scan-only compatibility simulation fixture for stock TurtleBot3 Waffle without depth cameras. | Test fixture |
 | `test_turtlebot3_headless.launch.py` | Test entry point | Headless Gazebo harness for automated CI smoke tests (`make test-bringup-e2e`). | CI / Test fixture |
-| `dep_adbscan_perception.launch.py` | Internal building block | Point-cloud fusion node, ADBSCAN 3D clustering node, and costmap obstacle marker publisher. | Consumed by `wandering_jackal.launch.py`, `wandering_sim.launch.py`, and `test_wandering_adbscan_scanonly_sim.launch.py` |
+| `dep_adbscan_perception.launch.py` | Internal building block | Point-cloud fusion node, ADBSCAN 3D clustering node, and costmap obstacle marker publisher. | Consumed by `wandering_jackal.launch.py`, `wandering_g1.launch.py`, `wandering_sim.launch.py`, and `test_wandering_adbscan_scanonly_sim.launch.py` |
 | `dep_navigation_jackal.launch.py` | Internal building block | Nav2 navigation stack configured for Clearpath Jackal. | Consumed by `wandering_jackal.launch.py` |
 | `dep_rtabmap_jackal.launch.py` | Internal building block | RTAB-Map SLAM and RGB-D synchronization for Clearpath Jackal RealSense sensor. | Consumed by `wandering_jackal.launch.py` |
+| `dep_rtabmap_g1.launch.py` | Internal building block | RTAB-Map SLAM and localization for Unitree G1 (3D LiDAR `/adbscan/points` out-of-the-box, with optional RealSense D435i `rgbd_sync`). | Consumed by `wandering_g1.launch.py` |
 | `dep_rgbd_camera_bridge.launch.py` | Internal building block | Bridges Gazebo generic RGB-D camera topics to ROS 2 topics and publishes the optical frame static transform. | Consumed by `wandering_sim.launch.py` |
 | `dep_wandering_rgbd_simulator.launch.py` | Internal building block | Starts Gazebo Sim world, TurtleBot3 robot state publisher, ROS-Gazebo parameter bridge, and spawns the RGB-D model. | Consumed by `wandering_sim.launch.py` |
 | `dep_spawn_rgbd_robot.launch.py` | Internal building block | Spawns the composed TurtleBot3 Waffle RGB-D robot model into Gazebo. | Consumed by `dep_wandering_rgbd_simulator.launch.py` |
@@ -203,6 +206,203 @@ monitoring.
 
 `adbscan_ros2` consumes `/adbscan/points` in 3D mode, so no Nav2 or ADBSCAN
 topic changes are required.
+
+### Unitree G1 humanoid
+
+`wandering_g1.launch.py` integrates `wandering` with the Unitree G1 hardware
+and operator stack from `humanoid_follow_me` (`humanoid_follow_me_description`,
+`humanoid_follow_me_robot`, and `humanoid_follow_me_operator`, declared under
+Debian `RECOMMENDS`).
+
+#### 1. Prerequisites and network check
+
+Connect the compute host to the Unitree G1 robot LAN (typically `192.168.123.0/24`
+on interface `enp3s0`, with the G1 onboard computer at `192.168.123.164` and
+motion controller at `192.168.123.161`):
+
+```bash
+ping -c 2 192.168.123.164
+```
+
+Ensure both workspaces (or installed Debian packages) are sourced on the compute
+host:
+
+```bash
+source /opt/ros/jazzy/setup.bash
+# If running from local Colcon overlays:
+source /path/to/humanoid-follow-me/install/setup.bash
+source /path/to/wandering/install/setup.bash
+```
+
+#### 2. Robot preparation and on-robot motion receiver
+
+If the G1 has not yet been provisioned with the robot-side packages and SDK2
+environment (or after updating `humanoid_follow_me_robot` /
+`humanoid_follow_me_description`), build the robot Debian packages and run the
+deployment helper from an interactive terminal (`sudo` password required on the
+robot):
+
+```bash
+# In /path/to/humanoid-follow-me:
+make package-robot ROS_DISTRO=jazzy
+
+ros2 run humanoid_follow_me_bringup g1_deploy_robot \
+  --robot-host unitree@192.168.123.164 \
+  --packages-dir /path/to/humanoid-follow-me/build/debian-packages-robot/packages \
+  --skip-sdk-setup
+```
+
+*(Note: Omit `--skip-sdk-setup` on first-time provisioning to install CycloneDDS
+0.10.2 and the `unitree_sdk2py` virtual environment on the robot. If the robot
+uses an on-robot Colcon overlay at `/home/unitree/src/receiver-check-653c60f1`,
+either rebuild that overlay or pass `robot_workspace:=/opt/ros/jazzy` to
+`wandering_g1.launch.py` so the installed Debian packages are used.)*
+
+Place the G1 into balanced walking state (`FSM 501`) by running the supervised
+startup tool **on the robot** over an interactive SSH session (`ssh -t`, since
+the Unitree SDK2 environment and private `cyclonedds-0.10.2` library live on
+`unitree@192.168.123.164`):
+
+```bash
+ssh -t unitree@192.168.123.164 \
+  "source /opt/ros/jazzy/setup.bash && ros2 run humanoid_follow_me_robot g1_startup --execute"
+```
+
+To run in **read-only / disarmed mapping and planning mode** (where SLAM, Nav2,
+ADBSCAN, `wandering_mapper`, and the web dashboard all run live, but no motion
+receiver is started on the robot), leave `start_receiver:=false` (the default).
+
+When ready for **physical actuation** (or dry-run receiver proving with
+`receiver_backend:=fake`), pass `start_receiver:=true` directly to the local
+`wandering_g1.launch.py` command. The local launch automatically opens a
+supervised SSH connection to `robot_host`, configures `CYCLONEDDS_HOME` and the
+`unitree_sdk2py` virtual environment on the robot, starts
+`g1_tracking_receiver_session` with a continuous 200 ms stdin heartbeat (and
+`--min-linear-velocity=-0.15 --clamp-envelope`), and cleanly tears down the
+on-robot receiver as soon as the local launch exits.
+
+#### 3. Launching the G1 wandering pipeline on the compute host
+
+Start `wandering_g1.launch.py` with your chosen SLAM backend (`slam_toolbox` or
+`rtabmap`), network interface, and optional `start_receiver:=true`:
+
+- **Option A: SLAM Toolbox (2D LiDAR SLAM from derived 360° `/scan`, default)**:
+
+  ```bash
+  # Mapping + planning + dashboard only (no on-robot receiver started):
+  ros2 launch wandering_bringup wandering_g1.launch.py \
+    slam_backend:=slam_toolbox \
+    network_interface:=enp3s0 \
+    video_interface:=enp3s0
+
+  # Full physical actuation (starts & supervises on-robot g1_receiver over SSH):
+  ros2 launch wandering_bringup wandering_g1.launch.py \
+    slam_backend:=slam_toolbox \
+    network_interface:=enp3s0 \
+    video_interface:=enp3s0 \
+    start_receiver:=true \
+    receiver_backend:=unitree
+  ```
+
+- **Option B: RTAB-Map (3D LiDAR ICP + scan-cloud mapping out-of-the-box)**:
+
+  ```bash
+  ros2 launch wandering_bringup wandering_g1.launch.py \
+    slam_backend:=rtabmap \
+    network_interface:=enp3s0 \
+    video_interface:=enp3s0 \
+    start_receiver:=true \
+    receiver_backend:=unitree
+  ```
+
+  *(If RealSense D435i depth streaming is enabled on the G1 onboard computer,
+  append `use_realsense_rgbd:=true` to fuse RGB-D with the 3D LiDAR cloud in
+  RTAB-Map.)*
+
+- **Bounded exploration around the starting pose**:
+  To restrict autonomous frontier selection to a square region (for example,
+  $\pm 2.5\text{ m}$ around the initial pose):
+
+  ```bash
+  ros2 launch wandering_bringup wandering_g1.launch.py \
+    slam_backend:=slam_toolbox \
+    network_interface:=enp3s0 \
+    video_interface:=enp3s0 \
+    explore_bound_half_extent_m:=2.5
+  ```
+
+The launch automatically sets `CYCLONEDDS_URI` on `network_interface` with
+`<MaxAutoParticipantIndex>120</MaxAutoParticipantIndex>` so all Nav2 lifecycle
+nodes coexist with the G1's onboard DDS participants on domain `0`, and starts:
+
+1. `g1_lidar_frames.launch.py` (`g1_waist_joint_states` + `robot_state_publisher`),
+   broadcasting planar `odom` $\rightarrow$ `pelvis` (`base_link`) from
+   `/dog_odom` and the dynamic 3-DOF waist chain (`pelvis` $\rightarrow$
+   `torso_link` $\rightarrow$ `mid360_link` $\rightarrow$ `livox_frame` and
+   `d435_link`) from `/lowstate`.
+2. `dep_adbscan_perception.launch.py` with `pointcloud_fusion_g1.yaml` and
+   `adbscan_g1.yaml`, transforming `/utlidar/cloud_livox_mid360` into `pelvis`,
+   removing the floor plane, publishing `/adbscan/points` and a 360° `/scan`,
+   and clustering 3D obstacles onto `/obstacle_array`.
+3. Selectable SLAM (`slam_toolbox` or `dep_rtabmap_g1.launch.py`) + the Nav2
+   stack (`g1_nav_adbscan.param.yaml`) with `ADBScanLayer` enabled in both local
+   and global costmaps.
+4. `compute_gate` (`allow_idle_enable:=true`), which holds `/cmd_vel` at zero
+   until the operator explicitly enables motion from the web dashboard.
+5. `wandering_mapper`, configured with `start_paused: true` in
+   `g1_nav_adbscan.param.yaml` so it initializes in `PAUSED` without dispatching
+   any Nav2 goals until the operator enables exploration from the dashboard. It
+   exposes `/wander/return_home`, `/wander/reset_history`, `/wander/set_bounds`,
+   and granular `/wander/status` diagnostics.
+6. `operator_dashboard` (`dashboard_profile:=wandering`) serving the G1
+   Wandering console at `http://localhost:8765` and rendering a live, in-place
+   terminal status card (all child ROS 2 node logs are routed to disk under
+   `~/.ros/log/` so terminal output never collides with the TUI card).
+
+#### 4. Using the Web Operator Dashboard (`http://localhost:8765`)
+
+Open `http://localhost:8765` in a browser on the compute host (or via SSH port
+forwarding `ssh -L 8765:localhost:8765 <compute_host>`):
+
+- **Startup & Safety Gate Flow**:
+  - On startup, both `wandering_mapper` and `compute_gate` start **PAUSED /
+    DISARMED** (`/cmd_vel` held at zero).
+  - Before enabling motion in a tight space, use **Tool: Drag Exploration Box**
+    on the 2D Map canvas to draw a safe bounding box around the robot.
+  - Click **Resume wandering** (or press **Spacebar** when not typing in an
+    input field) to simultaneously arm `compute_gate`, start the 250 ms browser
+    operator lease heartbeat, and unpause `wandering_mapper`.
+  - Press **Spacebar** at any time (or click **Pause wandering**) to immediately
+    disarm `compute_gate` to zero velocity and cancel the active Nav2 goal.
+    Closing the browser tab or losing network connectivity automatically expires
+    the operator lease within 1.0 s, disarms `compute_gate`, and pauses
+    `wandering_mapper`.
+- **2D SLAM Map, Costmap & Frontier Canvas (Left Viewport)**:
+  - Toggle layers for **SLAM Map** (`/map`), **Costmap + ADBSCAN**
+    (`/global_costmap/costmap`), **Nav2 Plan** (`/plan`), **Visited / Blocked**
+    goal history markers, and **Bounds**. Hovering over the map displays live
+    cursor world `(x, y)` coordinates.
+  - Switch the tool selector between **Tool: Pan / Inspect**, **Tool: Click &
+    Drag 2D Nav2 Goal** (pauses autonomous frontier exploration and sends a
+    manual `PoseStamped` to `/wander/to`), and **Tool: Drag Exploration Box**
+    (live-updates exploration bounds on `/wander/set_bounds`).
+- **3D LiDAR, 29-DoF Skeleton & Front Camera (Right Viewport)**:
+  - Displays the IMU gravity-leveled 3D Livox Mid-360 cloud (with display-only
+    pitch alignment `viewer_lidar_pitch_deg:=-14.12`), ADBSCAN 3D cluster
+    boxes, live 29-DoF G1 joint skeleton, and multicast RTP front video.
+- **Mapping & Exploration Diagnostics**:
+  - Displays granular SLAM grid occupancy breakdowns, global/local costmap lethal
+    and inscribed cell counts, active frontier/visited/blocked counts, frontier
+    search method (`BFS` vs `nearest`), and rolling 60 s coverage & search-time
+    charts.
+- **Top Control Bar & Keyboard Shortcuts**:
+  - **Resume wandering / Pause wandering** (**Spacebar**): Arms or disarms
+    `compute_gate` and toggles `/wander/pause_wandering` (which immediately
+    cancels any active Nav2 goal when paused).
+  - **Return Home (Nav2)** (**`H`** key): Calls `/wander/return_home` to pause
+    frontier exploration and navigate back to the initial startup pose via Nav2.
+  - **Reset Visited / Clear Bounds**: Resets visited cell history or removes
+    active exploration bounds.
 
 ### Gazebo simulation
 
@@ -372,6 +572,14 @@ tuning.
 
 ## Key configuration
 
+- `params/g1_nav_adbscan.param.yaml`: Unitree G1 Nav2, SLAM Toolbox, and
+  `wandering_mapper` configuration with unstamped `Twist` output, humanoid
+  velocity/acceleration bounds, and `ADBScanLayer` in both costmaps.
+- `params/pointcloud_fusion_g1.yaml`: Unitree G1 Livox Mid-360 fusion and 360°
+  `/scan` derivation parameters (`target_frame: pelvis`, ground plane removal,
+  `publish_scan: true`).
+- `params/adbscan_g1.yaml`: 3D ADBSCAN clustering parameters tuned for the
+  Unitree G1 Mid-360 cloud in `pelvis` frame.
 - `params/jackal_nav_adbscan.param.yaml`: Jackal Nav2 configuration, including
   the ADBSCAN layer in both costmaps.
 - `params/nav2_adbscan_sim.param.yaml`: Simulation equivalent.

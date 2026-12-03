@@ -52,5 +52,5 @@ configure_ros_debian_package_with_metadata(
     "python3-yaml"
   DEPENDS
     "ros-${ROS_DISTRO}-realsense2-camera"
-    "ros-${ROS_DISTRO}-openvino-node"
+    "ros-${ROS_DISTRO}-openvino-node (>= 2026.5.0)"
 )

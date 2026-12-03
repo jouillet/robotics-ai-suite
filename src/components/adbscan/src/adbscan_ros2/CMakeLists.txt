@@ -91,6 +91,7 @@ endif()
 
 # find dependencies
 find_package(ament_cmake REQUIRED)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 find_package(adbscan_core REQUIRED)
 find_package(TBB REQUIRED)
 find_package(rclcpp REQUIRED)
@@ -193,7 +194,6 @@ install(DIRECTORY config
 
 ament_package()
 
-include(${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/RosDebianPackage.cmake)
 configure_ros_debian_package_with_metadata(
   PACKAGE_NAME "ros-${ROS_DISTRO}-adbscan-ros2"
   DESCRIPTION "Standard Adaptive Density-based Spatial Clustering of Applications with Noise (ADBSCAN) for ROS2"
@@ -202,6 +202,8 @@ configure_ros_debian_package_with_metadata(
     "build-essential"
     "cmake"
     "ninja-build"
+    "g++"
+    "gfortran"
     "ros-${ROS_DISTRO}-ament-cmake"
     "ros-${ROS_DISTRO}-adbscan-core"
     "ros-${ROS_DISTRO}-ament-cmake-gtest"

@@ -88,6 +88,12 @@ def generate_launch_description():
         default_value="2.5",
         description="Largest ADBScan obstacle extent rendered in RViz, in metres",
     )
+    declare_node_output = DeclareLaunchArgument(
+        "node_output",
+        default_value="screen",
+        description="ROS 2 launch output destination ('screen' or 'log')",
+    )
+    node_output = LaunchConfiguration("node_output")
 
     # When a robot namespace is given, its TF is published on <ns>/tf(_static).
     # The fusion node uses TF to project the scan and transform the depth cloud
@@ -102,7 +108,7 @@ def generate_launch_description():
         package="adbscan_sensor_fusion",
         executable="pointcloud_fusion_node",
         name="adbscan_pointcloud_fusion",
-        output="screen",
+        output=node_output,
         parameters=[
             fusion_params_file,
             {
@@ -118,7 +124,7 @@ def generate_launch_description():
         package="adbscan_ros2",
         executable="adbscan_sub",
         name="adbscan_sub_node",
-        output="screen",
+        output=node_output,
         parameters=[adbscan_params_file, {"use_sim_time": use_sim_time}],
     )
 
@@ -126,7 +132,7 @@ def generate_launch_description():
         package="nav2_adbscan_layer",
         executable="adbscan_obstacle_markers",
         name="adbscan_obstacle_markers",
-        output="screen",
+        output=node_output,
         parameters=[
             {
                 "use_sim_time": use_sim_time,
@@ -145,6 +151,7 @@ def generate_launch_description():
             declare_scan_topic,
             declare_cloud_topic,
             declare_max_obstacle_extent,
+            declare_node_output,
             fusion_node,
             adbscan_node,
             obstacle_markers,

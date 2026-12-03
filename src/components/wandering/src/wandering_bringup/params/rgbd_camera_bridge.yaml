@@ -9,6 +9,11 @@
   lazy: true
   direction: GZ_TO_ROS
 
+# The gz camera publishes a single camera_info stream shared by the color and
+# depth images. Bridge it exactly once: creating two GZ->ROS bridges from the
+# same gz topic inside one parameter_bridge silently leaves one ROS topic
+# without data (gz-transport allows only one subscription per topic per node).
+# Consumers needing the aligned-depth calibration must remap to this topic.
 - ros_topic_name: /camera/color/camera_info
   gz_topic_name: /rgbd_camera/camera_info
   ros_type_name: sensor_msgs/msg/CameraInfo
@@ -20,13 +25,5 @@
   gz_topic_name: /rgbd_camera/depth_image
   ros_type_name: sensor_msgs/msg/Image
   gz_type_name: gz.msgs.Image
-  lazy: true
-  direction: GZ_TO_ROS
-
-# point_cloud_xyz_node pairs image_rect with camera_info in the same namespace.
-- ros_topic_name: /camera/aligned_depth_to_color/camera_info
-  gz_topic_name: /rgbd_camera/camera_info
-  ros_type_name: sensor_msgs/msg/CameraInfo
-  gz_type_name: gz.msgs.CameraInfo
   lazy: true
   direction: GZ_TO_ROS
