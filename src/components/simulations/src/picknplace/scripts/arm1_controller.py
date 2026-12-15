@@ -128,7 +128,7 @@ class RobotController(Node):
                 time.sleep(0.1)
         # Fallback — should never be needed once TF is up
         self.GRASP_Y_ARM = -0.08
-        self.logger.warn(
+        self.logger.warning(
             f"TF not ready, using fallback GRASP_Y_ARM={self.GRASP_Y_ARM}"
         )
 
@@ -224,7 +224,7 @@ class RobotController(Node):
                     if len(coords) >= 3:
                         return (float(coords[0]), float(coords[1]), float(coords[2]))
         except Exception as e:
-            self.logger.warn(
+            self.logger.warning(
                 f"[STATE: GRASP] Failed to query Gazebo model pose for {model_name}: {e}"
             )
         return None
@@ -330,7 +330,7 @@ class RobotController(Node):
                         closest_cube = (cube_frame, transform)
 
             except Exception as e:
-                self.logger.warn(f"[STATE: GRASP] TF lookup failed for cube {cube_frame}: {e}")
+                self.logger.warning(f"[STATE: GRASP] TF lookup failed for cube {cube_frame}: {e}")
                 continue
 
         return closest_cube if closest_cube else (None, None)
@@ -360,7 +360,7 @@ class RobotController(Node):
         self.logger.info("[GRIPPER] Waiting for gripper_controller action server...")
         ready = self._gripper_action_client.wait_for_server(timeout_sec=timeout)
         if not ready:
-            self.logger.warn("[GRIPPER] Not found, attempting to spawn gripper_controller...")
+            self.logger.warning("[GRIPPER] Not found, attempting to spawn gripper_controller...")
             try:
                 subprocess.run(
                     [_ROS2_BIN, "run", "controller_manager", "spawner",
@@ -368,7 +368,7 @@ class RobotController(Node):
                     capture_output=True, text=True, timeout=15,
                 )
             except Exception as e:
-                self.logger.warn(f"[GRIPPER] Spawn attempt failed: {e}")
+                self.logger.warning(f"[GRIPPER] Spawn attempt failed: {e}")
             ready = self._gripper_action_client.wait_for_server(timeout_sec=timeout)
         if ready:
             self.logger.info("[GRIPPER] gripper_controller action server is ready")
@@ -391,9 +391,9 @@ class RobotController(Node):
                 )
                 self.logger.info("[GRIPPER] Set PID gains P=100 I=10 D=1 for left_finger")
             except Exception as e:
-                self.logger.warn(f"[GRIPPER] Failed to set PID gains: {e}")
+                self.logger.warning(f"[GRIPPER] Failed to set PID gains: {e}")
         else:
-            self.logger.warn("[GRIPPER] Timed out waiting for gripper_controller action server")
+            self.logger.warning("[GRIPPER] Timed out waiting for gripper_controller action server")
         return ready
 
     def _send_gripper_trajectory(self, left_pos, right_pos, duration_sec=0.5, timeout=5.0):
@@ -420,12 +420,12 @@ class RobotController(Node):
             time.sleep(0.01)
 
         if not send_future.done():
-            self.logger.warn("[GRIPPER] Timeout sending goal")
+            self.logger.warning("[GRIPPER] Timeout sending goal")
             return False
 
         goal_handle = send_future.result()
         if not goal_handle.accepted:
-            self.logger.warn("[GRIPPER] Goal rejected by gripper_controller")
+            self.logger.warning("[GRIPPER] Goal rejected by gripper_controller")
             return False
 
         self.logger.info("[GRIPPER] Goal accepted, waiting for execution...")
@@ -434,7 +434,7 @@ class RobotController(Node):
             time.sleep(0.01)
 
         if not result_future.done():
-            self.logger.warn("[GRIPPER] Timeout waiting for trajectory execution")
+            self.logger.warning("[GRIPPER] Timeout waiting for trajectory execution")
             return False
 
         result = result_future.result()
@@ -479,7 +479,7 @@ class RobotController(Node):
         """Set conveyor belt power (0.0 = stop, 100.0 = full speed).
         Returns True if service call succeeded."""
         if not self._conveyor_client.wait_for_service(timeout_sec=timeout):
-            self.logger.warn("[CONVEYOR] Service /conveyor/control not available")
+            self.logger.warning("[CONVEYOR] Service /conveyor/control not available")
             return False
         req = ConveyorBeltControl.Request()
         req.power = float(power)
@@ -494,7 +494,7 @@ class RobotController(Node):
             self.logger.info(f"[CONVEYOR] Belt {action} (success={result.success})")
             self._conveyor_stopped = power == 0.0
             return result.success
-        self.logger.warn(f"[CONVEYOR] Service call timed out (power={power})")
+        self.logger.warning(f"[CONVEYOR] Service call timed out (power={power})")
         return False
 
     def conveyor_stop(self) -> bool:
@@ -550,7 +550,7 @@ class Setup(State):
                     f"[STATE: SETUP] Set P-gain={gain_val}: {result.stdout.strip()}"
                 )
             except Exception as e:
-                self.robot_controller.logger.warn(f"[STATE: SETUP] Failed to set P-gain: {e}")
+                self.robot_controller.logger.warning(f"[STATE: SETUP] Failed to set P-gain: {e}")
 
         self.robot_controller.logger.info("[STATE: SETUP] Opening gripper")
         self.robot_controller.gripper_open()
@@ -728,7 +728,7 @@ class ApproachObject(State):
 
                 if current_y >= trigger_y:
                     if current_y > hard_miss_y:
-                        self.robot_controller.logger.warn(
+                        self.robot_controller.logger.warning(
                             f"[STATE: APPROACH] Cube passed gripper (Y={current_y:.3f}), missed!"
                         )
                         return 'failed'
@@ -844,11 +844,11 @@ class ApproachObject(State):
                     )
                     last_log_time = now
             except Exception as e:
-                self.robot_controller.logger.warn(f"[STATE: APPROACH] Lost tracking: {e}")
+                self.robot_controller.logger.warning(f"[STATE: APPROACH] Lost tracking: {e}")
 
             time.sleep(0.02)
 
-        self.robot_controller.logger.warn("[STATE: APPROACH] Timeout waiting for cube")
+        self.robot_controller.logger.warning("[STATE: APPROACH] Timeout waiting for cube")
         return 'failed'
 
 
@@ -880,7 +880,7 @@ class GraspObject(State):
             # Fallback: world pose + TF conversion
             world_pose = self._requery_cube_pose(cube_name)
             if world_pose is None:
-                self.robot_controller.logger.warn(
+                self.robot_controller.logger.warning(
                     "[STATE: GRASP] Cannot re-locate cube for retry"
                 )
                 return False
@@ -889,7 +889,7 @@ class GraspObject(State):
                 'world', timeout_sec=0.5
             )
             if world_in_arm is None:
-                self.robot_controller.logger.warn(
+                self.robot_controller.logger.warning(
                     "[STATE: GRASP] TF fallback failed"
                 )
                 return False
@@ -1007,7 +1007,7 @@ class GraspObject(State):
                 ee_tf.transform.translation.z,
             )
         except Exception as e:
-            self.robot_controller.logger.warn(
+            self.robot_controller.logger.warning(
                 f"[STATE: GRASP] TF lookup failed for ee_frame arm1/wrist_3_link: {e}"
             )
 
@@ -1079,7 +1079,7 @@ class GraspObject(State):
                 )
                 return 'grasped'
 
-            self.robot_controller.logger.warn(
+            self.robot_controller.logger.warning(
                 f"[STATE: GRASP] ✗ Attempt {attempt} failed"
             )
 
@@ -1143,7 +1143,7 @@ class PlaceObject(State):
             )
             return [arm_x, arm_y, place_z], [arm_x, arm_y, above_z]
 
-        self.robot_controller.logger.warn(
+        self.robot_controller.logger.warning(
             '[STATE: PLACE] All TF lookups failed, using static fallback'
         )
         return [-0.28, -0.5, 0.20], [-0.28, -0.5, 0.30]

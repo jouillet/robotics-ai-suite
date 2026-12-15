@@ -58,3 +58,4 @@ cd - || exit
 
 echo ""
 echo ""
+exit "$status"

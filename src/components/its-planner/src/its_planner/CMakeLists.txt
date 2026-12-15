@@ -114,34 +114,31 @@ install(DIRECTORY launch/
 # Install configuration files - ROS distro specific
 if(ROS_DISTRO STREQUAL "humble")
   # Humble specific files
-  install(FILES 
+  install(FILES
     nav2_params_humble.yaml
     nav2_params_dubins_humble.yaml
     navigate_w_recovery_humble.xml
     DESTINATION share/${PROJECT_NAME}
   )
+elseif(ROS_DISTRO STREQUAL "lyrical")
+  # Lyrical specific files (Nav2 1.5+ plugin-based MPPI motion_model, stamped cmd_vel)
+  install(FILES
+    nav2_params_lyrical.yaml
+    nav2_params_dubins_lyrical.yaml
+    DESTINATION share/${PROJECT_NAME}
+  )
+  install(FILES navigate_w_recovery_jazzy.xml
+    DESTINATION share/${PROJECT_NAME}
+    RENAME navigate_w_recovery_lyrical.xml
+  )
 else()
-  # Default to jazzy for newer distros
-  install(FILES 
+  # Default to jazzy for other distros
+  install(FILES
     nav2_params_jazzy.yaml
     nav2_params_dubins_jazzy.yaml
     navigate_w_recovery_jazzy.xml
     DESTINATION share/${PROJECT_NAME}
   )
-  if(ROS_DISTRO STREQUAL "lyrical")
-    install(FILES nav2_params_jazzy.yaml
-      DESTINATION share/${PROJECT_NAME}
-      RENAME nav2_params_lyrical.yaml
-    )
-    install(FILES nav2_params_dubins_jazzy.yaml
-      DESTINATION share/${PROJECT_NAME}
-      RENAME nav2_params_dubins_lyrical.yaml
-    )
-    install(FILES navigate_w_recovery_jazzy.xml
-      DESTINATION share/${PROJECT_NAME}
-      RENAME navigate_w_recovery_lyrical.xml
-    )
-  endif()
 endif()
 
 if(BUILD_TESTING)

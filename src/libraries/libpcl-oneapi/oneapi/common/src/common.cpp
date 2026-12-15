@@ -84,8 +84,9 @@ pcl::oneapi::getMeanStdDev(const std::vector<float>& values,
   double sum = 0, sq_sum = 0;
 
   for (const float& value : values) {
-    sum += value;
-    sq_sum += value * value;
+    const double dval = static_cast<double>(value);
+    sum += dval;
+    sq_sum += dval * dval;
   }
   mean = sum / static_cast<double>(values.size());
   double variance = (sq_sum - sum * sum / static_cast<double>(values.size())) /

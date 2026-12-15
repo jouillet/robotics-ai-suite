@@ -62,27 +62,34 @@ add_executable(${PROJECT_NAME}
 target_include_directories(${PROJECT_NAME} PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
-target_compile_features(${PROJECT_NAME} PUBLIC c_std_99 cxx_std_17)  # Require C99 and C++17
-
-ament_target_dependencies(${PROJECT_NAME}
-  rclcpp
-  pcl_conversions
-  sensor_msgs
-  depth_image_proc
-  tf2_ros
+target_include_directories(${PROJECT_NAME} SYSTEM PRIVATE
+  ${depth_image_proc_INCLUDE_DIRS}
 )
+target_compile_features(${PROJECT_NAME} PUBLIC c_std_99 cxx_std_17)  # Require C99 and C++17
 
 # Link TBB first to ensure symbols available for libpcl_oneapi_surface_omp.so
 # Only needed for fuzzing on jazzy with clang++-15
 if(FUZZTEST_FUZZING_MODE AND DEFINED ENV{ROS_DISTRO} AND "$ENV{ROS_DISTRO}" STREQUAL "jazzy")
-  target_link_libraries(${PROJECT_NAME}
+  target_link_libraries(${PROJECT_NAME} PRIVATE
     /opt/intel/oneapi/redist/lib/libtbb.so.12
-    ${PCL_LIBRARIES}
   )
+endif()
+
+target_link_libraries(${PROJECT_NAME} PRIVATE
+  rclcpp::rclcpp
+  ${sensor_msgs_TARGETS}
+  tf2_ros::tf2_ros
+  tf2_eigen::tf2_eigen
+  image_geometry::image_geometry
+  pcl_common
+)
+
+if(TARGET pcl_conversions::pcl_conversions)
+  target_link_libraries(${PROJECT_NAME} PRIVATE pcl_conversions::pcl_conversions)
 else()
-  target_link_libraries(${PROJECT_NAME}
-    ${PCL_LIBRARIES}
-  )
+  # Humble and Jazzy pcl_conversions do not export a CMake target
+  target_include_directories(${PROJECT_NAME} SYSTEM PRIVATE ${pcl_conversions_INCLUDE_DIRS})
+  target_link_libraries(${PROJECT_NAME} PRIVATE ${pcl_msgs_TARGETS})
 endif()
 
 ### Pointcloud input node
@@ -96,24 +103,20 @@ target_include_directories(pointcloud_input_node PUBLIC
   $<INSTALL_INTERFACE:include>)
 target_compile_features(pointcloud_input_node PUBLIC c_std_99 cxx_std_17)  # Require C99 and C++17
 
-ament_target_dependencies(pointcloud_input_node
-  rclcpp
-  sensor_msgs
-  tf2_ros
-)
-
 # Link TBB first to ensure symbols available for libpcl_oneapi_surface_omp.so
 # Only needed for fuzzing on jazzy with clang++-15
 if(FUZZTEST_FUZZING_MODE AND DEFINED ENV{ROS_DISTRO} AND "$ENV{ROS_DISTRO}" STREQUAL "jazzy")
-  target_link_libraries(pointcloud_input_node
+  target_link_libraries(pointcloud_input_node PRIVATE
     /opt/intel/oneapi/redist/lib/libtbb.so.12
-    ${PCL_LIBRARIES}
-  )
-else()
-  target_link_libraries(pointcloud_input_node
-    ${PCL_LIBRARIES}
   )
 endif()
+
+target_link_libraries(pointcloud_input_node PRIVATE
+  rclcpp::rclcpp
+  ${sensor_msgs_TARGETS}
+  tf2_ros::tf2_ros
+  pcl_common
+)
 
 ament_package()
 
@@ -172,7 +175,8 @@ configure_ros_debian_package_with_metadata(
     "ros-${ROS_DISTRO}-tf2-geometry-msgs"
     "ros-${ROS_DISTRO}-nav2-bringup"
   DEPENDS
-    "libpcl-dev"
+    # The oneAPI PCL debs ship no shlibs, so CPack's SHLIBDEPS cannot add this itself
+    "libpcl-common${PCL_VERSION_MAJOR}.${PCL_VERSION_MINOR}"
     "ros-${ROS_DISTRO}-rclcpp"
     "ros-${ROS_DISTRO}-sensor-msgs"
     "ros-${ROS_DISTRO}-pcl-conversions"

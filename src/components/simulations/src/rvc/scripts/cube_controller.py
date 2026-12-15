@@ -35,13 +35,26 @@ from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallb
 
 from ament_index_python.packages import get_package_share_directory
 
-# Gazebo Transport Imports
-import gz.transport13 as gz_transport
-import gz.msgs10.boolean_pb2 as boolean_pb2
-import gz.msgs10.entity_pb2 as entity_pb2
-import gz.msgs10.entity_factory_pb2 as entity_factory_pb2
-import gz.msgs10.pose_pb2 as pose_pb2
-import gz.msgs10.pose_v_pb2 as pose_v_pb2
+# Gazebo Transport Imports (unversioned on Gazebo Jetty / ROS Lyrical,
+# versioned on Gazebo Harmonic / ROS Jazzy)
+try:
+    import gz.transport as gz_transport
+    from gz.msgs import (
+        boolean_pb2,
+        entity_factory_pb2,
+        entity_pb2,
+        pose_pb2,
+        pose_v_pb2,
+    )
+except ImportError:
+    import gz.transport13 as gz_transport
+    from gz.msgs10 import (
+        boolean_pb2,
+        entity_factory_pb2,
+        entity_pb2,
+        pose_pb2,
+        pose_v_pb2,
+    )
 
 # ROS 2 Imports
 from rvc.msg import BoxState
@@ -169,7 +182,7 @@ class CubeController(Node):
                 f"Subscribed to Gazebo pose updates: {pose_info_topic}"
             )
         except Exception as e:
-            self.get_logger().warn(
+            self.get_logger().warning(
                 f"Failed to subscribe to {pose_info_topic}: "
                 f"{e}, falling back to estimates"
             )
@@ -332,7 +345,7 @@ class CubeController(Node):
                         box_state.pose = pose
                         self.object_location_publisher.publish(box_state)
         except Exception as e:
-            self.get_logger().warn(f"timer_callback error: {e}")
+            self.get_logger().warning(f"timer_callback error: {e}")
 
         self.timer.reset()
 
@@ -417,7 +430,7 @@ class CubeController(Node):
         if executed and result.data:
             self.get_logger().info(f"Successfully deleted cube {index}")
         else:
-            self.get_logger().warn(
+            self.get_logger().warning(
                 f"Failed to delete cube {index} from Gazebo, cleaning up locally"
             )
 

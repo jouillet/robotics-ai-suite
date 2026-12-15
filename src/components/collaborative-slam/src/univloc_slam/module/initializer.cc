@@ -329,7 +329,9 @@ bool initializer::create_map_for_monocular(data::frame & curr_frm)
       state_ = initializer_state_t::Wrong;
       return false;
     }
-    scale_map(init_keyfrm, curr_keyfrm, inv_median_depth * scaling_factor_);
+    scale_map(
+      init_keyfrm, curr_keyfrm,
+      static_cast<double>(inv_median_depth) * static_cast<double>(scaling_factor_));
   }
 
   // update the current frame pose

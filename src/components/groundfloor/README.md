@@ -174,7 +174,7 @@ The ROS 2 launch file supports additional arguments for RViz visualization and s
 Terminal 1 - Start the RealSense camera:
 
 ```bash
-ros2 launch realsense2_camera rs_launch.py enable_infra1:=true align_depth.enable:=true enable_sync:=true init_reset:=true pointcloud.enable:=true camera_namespace:=/
+ros2 launch realsense2_camera rs_launch.py enable_infra1:=true align_depth.enable:=true enable_sync:=true initial_reset:=true pointcloud.enable:=true camera_namespace:=/
 ```
 
 Terminal 2 - Start the segmentation node with visualization:

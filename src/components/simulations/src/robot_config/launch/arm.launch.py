@@ -108,6 +108,7 @@ def generate_launch_description():
 def launch_setup(context: LaunchContext):
     arm_name = context.launch_configurations['arm_name']
     arm_namespace = '/' + arm_name
+    controller_paramfile = generate_controller_paramfile(arm_name)
     robot_urdf = get_robot_urdf(
         arm_name,
         context.launch_configurations['pedestal_height'],
@@ -115,6 +116,7 @@ def launch_setup(context: LaunchContext):
         context.launch_configurations.get('y_pos', '0.0'),
         context.launch_configurations.get('z_pos', '0.0'),
         context.launch_configurations.get('yaw', '0.0'),
+        controller_paramfile=controller_paramfile,
     )
 
     # Convert use_sim_time string to boolean
@@ -225,7 +227,9 @@ def launch_setup(context: LaunchContext):
                 'for i in 1 2 3 4 5; do '
                 '  ros2 run controller_manager spawner '
                 '  arm_controller '
-                '  -c ' + arm_namespace + '/controller_manager && break; '
+                '  -c ' + arm_namespace + '/controller_manager '
+                '  -p ' + controller_paramfile + ' '
+                '  --ros-args -r __ns:=' + arm_namespace + ' && break; '
                 '  echo "arm_controller spawn attempt $i failed, retrying in 3s..."; '
                 '  sleep 3; '
                 'done',
@@ -238,7 +242,9 @@ def launch_setup(context: LaunchContext):
                 'bash', '-c',
                 'for i in 1 2 3 4 5; do '
                 '  ros2 run controller_manager spawner gripper_controller '
-                '  -c ' + arm_namespace + '/controller_manager && break; '
+                '  -c ' + arm_namespace + '/controller_manager '
+                '  -p ' + controller_paramfile + ' '
+                '  --ros-args -r __ns:=' + arm_namespace + ' && break; '
                 '  echo "gripper_controller spawn attempt $i failed, retrying in 3s..."; '
                 '  sleep 3; '
                 'done',
@@ -541,9 +547,7 @@ def load_yaml(package_path, file_path):
         return None
 
 
-def get_robot_urdf(arm_name, pedestal_height, x_pos='0.0', y_pos='0.0', z_pos='0.0', yaw='0.0'):
-    package_path = get_package_share_directory('robot_config')
-
+def generate_controller_paramfile(arm_name):
     # Generate controller config with prefixed joint names
     prefix = arm_name + '/'
     controller_config = {
@@ -624,6 +628,22 @@ def get_robot_urdf(arm_name, pedestal_height, x_pos='0.0', y_pos='0.0', z_pos='0
     yaml.dump(yaml_content, temp_controller_file, default_flow_style=False)
     controller_paramfile = temp_controller_file.name
     temp_controller_file.close()
+    return controller_paramfile
+
+
+def get_robot_urdf(
+    arm_name,
+    pedestal_height,
+    x_pos='0.0',
+    y_pos='0.0',
+    z_pos='0.0',
+    yaw='0.0',
+    controller_paramfile=None,
+):
+    package_path = get_package_share_directory('robot_config')
+
+    if controller_paramfile is None:
+        controller_paramfile = generate_controller_paramfile(arm_name)
 
     xacro_path = os.path.join(package_path, 'urdf', 'ur', 'ur5', 'ur_urdf.xacro')
 

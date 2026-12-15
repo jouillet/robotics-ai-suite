@@ -1,3 +1,12 @@
+ros-lyrical-robot-config (2.3-7) resolute; urgency=medium
+
+  * Pass generated controller param file and arm namespace to controller_manager
+    spawner in arm.launch.py for ros2_control 6.x (ROS 2 Lyrical) compatibility.
+  * Set static_layer.map_topic to /map in nav2_params_jazzy.yaml for Nav2 1.5.x.
+  * Replace deprecated RcutilsLogger.warn() calls with warning() in utils.py.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 15 Dec 2026 10:00:00 +0000
+
 ros-lyrical-robot-config (2.3-6) resolute; urgency=medium
 
   * Add Ubuntu 26.04 (Resolute) / ROS 2 Lyrical build and packaging support.

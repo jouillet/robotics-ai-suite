@@ -21,6 +21,7 @@ def test_generic_rgbd_model_publishes_optical_frame_data():
 
     assert sensor is not None
     assert sensor.findtext("topic") == "/rgbd_camera"
+    assert sensor.findtext("gz_frame_id") == "camera_rgb_optical_frame"
     assert sensor.findtext("camera/optical_frame_id") == "camera_rgb_optical_frame"
     assert sensor.findtext("camera/image/width") == "320"
     assert sensor.findtext("camera/image/height") == "240"

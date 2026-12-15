@@ -37,13 +37,26 @@ from rclpy.callback_groups import MutuallyExclusiveCallbackGroup, ReentrantCallb
 
 from ament_index_python.packages import get_package_share_directory
 
-# Gazebo Transport Imports
-import gz.transport13 as gz_transport
-from gz.msgs10 import boolean_pb2
-from gz.msgs10 import entity_pb2
-from gz.msgs10 import entity_factory_pb2
-from gz.msgs10 import pose_pb2
-from gz.msgs10 import pose_v_pb2
+# Gazebo Transport Imports (unversioned on Gazebo Jetty / ROS Lyrical,
+# versioned on Gazebo Harmonic / ROS Jazzy)
+try:
+    import gz.transport as gz_transport
+    from gz.msgs import (
+        boolean_pb2,
+        entity_factory_pb2,
+        entity_pb2,
+        pose_pb2,
+        pose_v_pb2,
+    )
+except ImportError:
+    import gz.transport13 as gz_transport
+    from gz.msgs10 import (
+        boolean_pb2,
+        entity_factory_pb2,
+        entity_pb2,
+        pose_pb2,
+        pose_v_pb2,
+    )
 
 # ROS 2 Imports
 from picknplace.msg import BoxState
@@ -142,7 +155,7 @@ class CubeController(Node):
             self.gz_node.subscribe(pose_v_pb2.Pose_V, pose_info_topic, self._gz_pose_cb)
             self.get_logger().info(f"Subscribed to Gazebo pose updates: {pose_info_topic}")
         except Exception as e:
-            self.get_logger().warn(
+            self.get_logger().warning(
                 f"Failed to subscribe to {pose_info_topic}: "
                 f"{e}, falling back to estimates"
             )

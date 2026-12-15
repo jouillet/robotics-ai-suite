@@ -48,7 +48,7 @@ execute_process(COMMAND cmake -E create_symlink
   ${INSTALL_DATA_PATH}
 )
 
-find_package(OpenCV REQUIRED)
+find_package(OpenCV REQUIRED COMPONENTS core)
 
 enable_testing()
 
@@ -92,12 +92,11 @@ target_include_directories(${EXEC_NAME}
   PRIVATE
   ${CMAKE_SOURCE_DIR}/include
   ${CMAKE_SOURCE_DIR}/../include
-  ${OpenCV_INCLUDE_DIR}
 )
 
 target_link_libraries(${EXEC_NAME}
   PRIVATE
-  ${OpenCV_LIBS}
+  opencv_core
   GTest::gtest_main
 )
 

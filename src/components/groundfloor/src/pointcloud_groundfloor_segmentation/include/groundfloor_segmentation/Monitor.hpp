@@ -86,12 +86,13 @@ public:
   {
     mHeight = newHeight;
     mWidth = newWidth;
-    mDepthImage.resize(mHeight * mWidth);
-    mHeightImage.resize(mHeight * mWidth);
-    mHeightConfidenceMatrix.resize(mHeight * mWidth);
-    mInclineMatrix.resize(mHeight * mWidth);
-    mOnGroundPlane.resize(mHeight * mWidth);
-    mDepthImage.resize(mHeight * mWidth);
+    const std::size_t numPixels =
+      static_cast<std::size_t>(mHeight) * static_cast<std::size_t>(mWidth);
+    mDepthImage.resize(numPixels);
+    mHeightImage.resize(numPixels);
+    mHeightConfidenceMatrix.resize(numPixels);
+    mInclineMatrix.resize(numPixels);
+    mOnGroundPlane.resize(numPixels);
 
     mPointCloud = pcl::PointCloud<pcl::PointXYZ>(mWidth, mHeight);
     mObstaclePoints = pcl::PointCloud<pcl::PointXYZ>(mWidth, mHeight);

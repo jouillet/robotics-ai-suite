@@ -4,6 +4,7 @@
 
 """Launch Nav2 and ADBSCAN against a custom RGB-D Gazebo robot."""
 
+import importlib.util
 import os
 from functools import partial
 
@@ -14,11 +15,12 @@ from launch.actions import (
     ExecuteProcess,
     IncludeLaunchDescription,
     LogInfo,
+    OpaqueFunction,
+    RegisterEventHandler,
     SetEnvironmentVariable,
 )
 from launch.conditions import IfCondition
 from launch.event_handlers import OnProcessExit
-from launch.actions import RegisterEventHandler
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PythonExpression
 from launch_ros.actions import Node
@@ -28,6 +30,18 @@ from launch_ros.parameter_descriptions import ParameterValue
 def actions_on_successful_exit(event, _context, actions):
     """Release dependent actions only when a readiness probe succeeds."""
     return actions if event.returncode == 0 else []
+
+
+def _load_nav2_lifecycle_nodes(nav2_launch_path):
+    """Return nav2_bringup's get_lifecycle_nodes helper when present (Nav2 >= Lyrical)."""
+    if not os.path.isfile(nav2_launch_path):
+        return None
+    spec = importlib.util.spec_from_file_location("nav2_navigation_launch", nav2_launch_path)
+    if spec is None or spec.loader is None:
+        return None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return getattr(module, "get_lifecycle_nodes", None)
 
 
 def generate_launch_description():  # pylint: disable=too-many-locals
@@ -233,8 +247,9 @@ def generate_launch_description():  # pylint: disable=too-many-locals
         remappings=[("rgbd_image", "/camera/rgbd_image"), ("scan", scan_topic)],
     )
 
+    nav2_navigation_launch = os.path.join(nav2_dir, "launch", "navigation_launch.py")
     rtabmap_nav2 = IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(os.path.join(nav2_dir, "launch", "navigation_launch.py")),
+        PythonLaunchDescriptionSource(nav2_navigation_launch),
         condition=use_rtabmap,
         launch_arguments={
             "use_sim_time": use_sim_time,
@@ -242,6 +257,32 @@ def generate_launch_description():  # pylint: disable=too-many-locals
             "autostart": "true",
         }.items(),
     )
+
+    # In Nav2 >= Lyrical (1.5+), navigation_launch.py no longer launches its own
+    # lifecycle_manager and instead exposes get_lifecycle_nodes(context) for callers.
+    get_nav2_lifecycle_nodes = _load_nav2_lifecycle_nodes(nav2_navigation_launch)
+    rtabmap_nav2_actions = [rtabmap_nav2]
+    if get_nav2_lifecycle_nodes is not None:
+
+        def _launch_nav2_lifecycle_manager(context):
+            return [
+                Node(
+                    package="nav2_lifecycle_manager",
+                    executable="lifecycle_manager",
+                    name="lifecycle_manager_navigation",
+                    namespace=namespace,
+                    output="screen",
+                    parameters=[
+                        {"use_sim_time": use_sim_time},
+                        {"autostart": True},
+                        {"node_names": list(get_nav2_lifecycle_nodes(context))},
+                    ],
+                )
+            ]
+
+        rtabmap_nav2_actions.append(
+            OpaqueFunction(function=_launch_nav2_lifecycle_manager, condition=use_rtabmap)
+        )
 
     perception = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
@@ -414,7 +455,7 @@ def generate_launch_description():  # pylint: disable=too-many-locals
                         actions_on_successful_exit,
                         actions=[
                             map_ready_message,
-                            rtabmap_nav2,
+                            *rtabmap_nav2_actions,
                             wandering,
                         ],
                     ),

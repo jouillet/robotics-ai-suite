@@ -210,10 +210,10 @@ def _detect_bridge_service_name(self_node):
             return service_name
 
     # If no service found, return default and let it fail gracefully
-    self_node.get_logger().warn('No Gazebo bridge service found. Available services:')
+    self_node.get_logger().warning('No Gazebo bridge service found. Available services:')
     for service in available_services:
         if 'entity' in service.lower() or 'gazebo' in service.lower():
-            self_node.get_logger().warn(f'  - {service}')
+            self_node.get_logger().warning(f'  - {service}')
 
     return '/get_entity_state'  # Default fallback
 

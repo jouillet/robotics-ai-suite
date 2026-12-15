@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 [build-system]
-requires = ["setuptools>=78.1.1", "cython", "numpy<2.0"]
+requires = ["setuptools>=78.1.1", "cython", "numpy"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -24,7 +24,7 @@ dependencies = [
     "onnxscript",
     "opencv-python",
     "openvino",
-    "numpy<2.0",
+    "numpy",
     "ultralytics>=8.0.20,<9.0",
     "torch",
     "pyrealsense2",
@@ -54,4 +54,4 @@ where = ["src"]
 yolov8-processor = { path = "src", editable = true }
 
 [tool.uv.extra-build-dependencies]
-yolov8-processor = ["numpy<2.0", "cython"]
+yolov8-processor = ["numpy", "cython"]

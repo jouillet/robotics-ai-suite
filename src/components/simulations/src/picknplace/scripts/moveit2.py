@@ -311,7 +311,7 @@ class MoveIt2:
 
         if self.__execute_via_moveit:
             if self.__ignore_new_calls_while_executing and self.__is_executing:
-                self._node.get_logger().warn(
+                self._node.get_logger().warning(
                     'Controller is already following a trajectory. Skipping motion.'
                 )
                 return
@@ -374,7 +374,7 @@ class MoveIt2:
 
         if self.__execute_via_moveit:
             if self.__ignore_new_calls_while_executing and self.__is_executing:
-                self._node.get_logger().warn(
+                self._node.get_logger().warning(
                     'Controller is already following a trajectory. Skipping motion.'
                 )
                 return
@@ -499,7 +499,7 @@ class MoveIt2:
             )
 
         if self.__ignore_new_calls_while_executing and self.__is_executing:
-            self._node.get_logger().warn(
+            self._node.get_logger().warning(
                 'Controller is already following a trajectory. Skipping motion.'
             )
             return
@@ -510,7 +510,7 @@ class MoveIt2:
         )
 
         if follow_joint_trajectory_goal is None:
-            self._node.get_logger().warn(
+            self._node.get_logger().warning(
                 'Cannot execute motion because the provided/planned trajectory is invalid.'
             )
             self.__is_motion_requested = False
@@ -555,7 +555,7 @@ class MoveIt2:
         Reset controller to a given `joint_state` by sending a dummy joint trajectory.
         This is useful for simulated robots that allow instantaneous reset of joints.
         """
-        self._node.get_logger().warn("trigger reset_controller")
+        self._node.get_logger().warning("trigger reset_controller")
 
         if not isinstance(joint_state, JointState):
             joint_state = init_joint_state(
@@ -779,7 +779,7 @@ class MoveIt2:
         self.__compute_fk_req.header.stamp = stamp
 
         if not self.__compute_fk_client.wait_for_service(timeout_sec=wait_for_server_timeout_sec):
-            self._node.get_logger().warn(
+            self._node.get_logger().warning(
                 f"Service '{self.__compute_fk_client.srv_name}' is not yet available. Better luck next time!"  # noqa: E501
             )
             return None
@@ -789,7 +789,7 @@ class MoveIt2:
         if MoveItErrorCodes.SUCCESS == res.error_code.val:
             return res.pose_stamped
         else:
-            self._node.get_logger().warn(
+            self._node.get_logger().warning(
                 f'FK computation failed! Error code: {res.error_code.val}.'
             )
             return None
@@ -845,7 +845,7 @@ class MoveIt2:
         self.__compute_ik_req.ik_request.pose_stamped.header.stamp = stamp
 
         if not self.__compute_ik_client.wait_for_service(timeout_sec=wait_for_server_timeout_sec):
-            self._node.get_logger().warn(
+            self._node.get_logger().warning(
                 f"Service '{self.__compute_ik_client.srv_name}' is not yet available. Better luck next time!"  # noqa: E501
             )
             return None
@@ -855,7 +855,7 @@ class MoveIt2:
         if MoveItErrorCodes.SUCCESS == res.error_code.val:
             return res.solution.joint_state
         else:
-            self._node.get_logger().warn(
+            self._node.get_logger().warning(
                 f'IK computation failed! Error code: {res.error_code.val}.'
             )
             return None
@@ -967,7 +967,7 @@ class MoveIt2:
         self.__move_action_goal.request.workspace_parameters.header.stamp = stamp
 
         if not self.__move_action_client.wait_for_server(timeout_sec=wait_for_server_timeout_sec):
-            self._node.get_logger().warn(
+            self._node.get_logger().warning(
                 f"Action server '{self.__move_action_client._action_name}' is not yet available. Better luck next time!"  # noqa: E501
             )
             return None
@@ -1002,7 +1002,7 @@ class MoveIt2:
         if not self._plan_kinematic_path_service.wait_for_service(
             timeout_sec=wait_for_server_timeout_sec
         ):
-            self._node.get_logger().warn(
+            self._node.get_logger().warning(
                 f"Service '{self._plan_kinematic_path_service.srv_name}' is not yet available. Better luck next time!"  # noqa: E501
             )
             return None
@@ -1035,17 +1035,17 @@ class MoveIt2:
                 self._node.get_logger().debug('[MOVEIT2] Planning SUCCESS! Returning trajectory.')
                 return res.trajectory.joint_trajectory
             else:
-                self._node.get_logger().warn(
+                self._node.get_logger().warning(
                     '[MOVEIT2] Planning failed! '
                     f'Error code: {res.error_code.val}'
                 )
-                self._node.get_logger().warn(
+                self._node.get_logger().warning(
                     '[MOVEIT2] Planning time: '
                     f'{res.planning_time}'
                 )
                 jt = res.trajectory.joint_trajectory
                 num_pts = len(jt.points) if jt else 0
-                self._node.get_logger().warn(
+                self._node.get_logger().warning(
                     '[MOVEIT2] Trajectory points: '
                     f'{num_pts}'
                 )
@@ -1106,7 +1106,7 @@ class MoveIt2:
         if not self._plan_cartesian_path_service.wait_for_service(
             timeout_sec=wait_for_server_timeout_sec
         ):
-            self._node.get_logger().warn(
+            self._node.get_logger().warning(
                 f"Service '{self._plan_cartesian_path_service.srv_name}' is not yet available. Better luck next time!"  # noqa: E501
             )
             return None
@@ -1130,7 +1130,7 @@ class MoveIt2:
             )
             return res.solution.joint_trajectory
         else:
-            self._node.get_logger().warn(
+            self._node.get_logger().warning(
                 '[MOVEIT2] Planning failed! '
                 f'Error code: {res.error_code.val}, '
                 f'fraction: {res.fraction}'
@@ -1142,7 +1142,7 @@ class MoveIt2:
         self.__move_action_goal.request.workspace_parameters.header.stamp = stamp
 
         if not self.__move_action_client.wait_for_server(timeout_sec=wait_for_server_timeout_sec):
-            self._node.get_logger().warn(
+            self._node.get_logger().warning(
                 f"Action server '{self.__move_action_client._action_name}' is not yet available. Better luck next time!"  # noqa: E501
             )
             self.__is_motion_requested = False
@@ -1158,7 +1158,7 @@ class MoveIt2:
     def __response_callback_move_action(self, response):
         goal_handle = response.result()
         if not goal_handle.accepted:
-            self._node.get_logger().warn(
+            self._node.get_logger().warning(
                 f"Action '{self.__move_action_client._action_name}' was rejected."
             )
             self.__is_motion_requested = False
@@ -1187,7 +1187,7 @@ class MoveIt2:
         if not self.__follow_joint_trajectory_action_client.wait_for_server(
             timeout_sec=wait_for_server_timeout_sec
         ):
-            self._node.get_logger().warn(
+            self._node.get_logger().warning(
                 f"Action server '{self.__follow_joint_trajectory_action_client._action_name}' is not yet available. Better luck next time!"  # noqa: E501
             )
             self.__is_motion_requested = False
@@ -1211,7 +1211,7 @@ class MoveIt2:
     def __response_callback_follow_joint_trajectory(self, response):
         goal_handle = response.result()
         if not goal_handle.accepted:
-            self._node.get_logger().warn(
+            self._node.get_logger().warning(
                 f"Action '{self.__follow_joint_trajectory_action_client._action_name}' was rejected."  # noqa: E501
             )
             self.__is_motion_requested = False

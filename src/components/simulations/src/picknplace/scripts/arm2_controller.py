@@ -153,7 +153,7 @@ class RobotController(Node):
         self.logger.info("[GRIPPER] Waiting for gripper_controller action server...")
         ready = self._gripper_action_client.wait_for_server(timeout_sec=timeout)
         if not ready:
-            self.logger.warn("[GRIPPER] Not found, attempting to spawn gripper_controller...")
+            self.logger.warning("[GRIPPER] Not found, attempting to spawn gripper_controller...")
             try:
                 subprocess.run(
                     [_ROS2_BIN, "run", "controller_manager", "spawner",
@@ -161,7 +161,7 @@ class RobotController(Node):
                     capture_output=True, text=True, timeout=15,
                 )
             except Exception as e:
-                self.logger.warn(f"[GRIPPER] Spawn attempt failed: {e}")
+                self.logger.warning(f"[GRIPPER] Spawn attempt failed: {e}")
             ready = self._gripper_action_client.wait_for_server(timeout_sec=timeout)
         if ready:
             self.logger.info("[GRIPPER] gripper_controller action server is ready")
@@ -184,9 +184,9 @@ class RobotController(Node):
                 )
                 self.logger.info("[GRIPPER] Set PID gains P=100 I=10 D=1 for left_finger")
             except Exception as e:
-                self.logger.warn(f"[GRIPPER] Failed to set PID gains: {e}")
+                self.logger.warning(f"[GRIPPER] Failed to set PID gains: {e}")
         else:
-            self.logger.warn("[GRIPPER] Timed out waiting for gripper_controller")
+            self.logger.warning("[GRIPPER] Timed out waiting for gripper_controller")
         return ready
 
     def _send_gripper_trajectory(self, left_pos, right_pos, duration_sec=0.5, timeout=5.0):
@@ -210,18 +210,18 @@ class RobotController(Node):
         while not send_future.done() and time.time() - start < timeout:
             time.sleep(0.01)
         if not send_future.done():
-            self.logger.warn("[GRIPPER] Timeout sending goal")
+            self.logger.warning("[GRIPPER] Timeout sending goal")
             return False
         goal_handle = send_future.result()
         if not goal_handle.accepted:
-            self.logger.warn("[GRIPPER] Goal rejected")
+            self.logger.warning("[GRIPPER] Goal rejected")
             return False
 
         result_future = goal_handle.get_result_async()
         while not result_future.done() and time.time() - start < timeout:
             time.sleep(0.01)
         if not result_future.done():
-            self.logger.warn("[GRIPPER] Timeout waiting for execution")
+            self.logger.warning("[GRIPPER] Timeout waiting for execution")
             return False
 
         result = result_future.result()
@@ -317,7 +317,7 @@ class Setup(State):
                 f"[STATE: SETUP] Set P-gain=100.0: {result.stdout.strip()}"
             )
         except Exception as e:
-            self.robot_controller.logger.warn(f"[STATE: SETUP] Failed to set P-gain: {e}")
+            self.robot_controller.logger.warning(f"[STATE: SETUP] Failed to set P-gain: {e}")
 
         self.robot_controller.gripper_open()
         time.sleep(0.5)
@@ -387,7 +387,7 @@ class ApproachObject(State):
             cube_name, timeout_sec=2.0
         )
         if cube_arm is None:
-            self.robot_controller.logger.warn(
+            self.robot_controller.logger.warning(
                 f"[STATE: APPROACH] Cannot find {cube_name} via TF, using AMR tray"
             )
             tray_arm = None
@@ -465,7 +465,7 @@ class GraspObject(State):
                 return True
             time.sleep(0.1)
         left_pos, right_pos = self.robot_controller._read_both_finger_positions()
-        self.robot_controller.logger.warn(
+        self.robot_controller.logger.warning(
             f"[STATE: GRASP] Fingers not closing: left={left_pos}, right={right_pos}"
         )
         return False
@@ -537,7 +537,7 @@ class GraspObject(State):
                 )
                 return 'grasped'
 
-            self.robot_controller.logger.warn(
+            self.robot_controller.logger.warning(
                 f"[STATE: GRASP] ✗ Lift test failed on attempt {attempt}"
             )
 
@@ -605,7 +605,7 @@ class PlaceObject(State):
             )
             self.robot_controller.logger.info("[STATE: PLACE] Signaled AMR to return home")
         except Exception as e:
-            self.robot_controller.logger.warn(f"[STATE: PLACE] Failed to signal AMR: {e}")
+            self.robot_controller.logger.warning(f"[STATE: PLACE] Failed to signal AMR: {e}")
 
         self.robot_controller.logger.info("[STATE: PLACE] ✓ Placed successfully")
         return 'idle'

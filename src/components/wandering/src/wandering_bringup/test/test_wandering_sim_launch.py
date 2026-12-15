@@ -7,8 +7,16 @@ import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 
-from launch.actions import DeclareLaunchArgument, ExecuteProcess, LogInfo, RegisterEventHandler
+from launch import LaunchContext
+from launch.actions import (
+    DeclareLaunchArgument,
+    ExecuteProcess,
+    LogInfo,
+    OpaqueFunction,
+    RegisterEventHandler,
+)
 from launch_ros.actions import Node
+from launch_ros.utilities import evaluate_parameters
 
 
 def get_launch_actions(description):
@@ -129,3 +137,48 @@ def test_rgbd_launch_exposes_slam_and_sensor_interfaces():
         if isinstance(action, Node) and action.node_executable == "point_cloud_xyz_node"
     ]
     assert len(point_cloud_nodes) == 1
+
+
+def test_lyrical_nav2_launches_lifecycle_manager(tmp_path):
+    """Add lifecycle_manager_navigation when nav2_bringup exposes get_lifecycle_nodes."""
+    nav2_launch_dir = tmp_path / "nav2_bringup" / "launch"
+    nav2_launch_dir.mkdir(parents=True)
+    (nav2_launch_dir / "navigation_launch.py").write_text(
+        "def get_lifecycle_nodes(_context):\n"
+        "    return ('controller_server', 'planner_server', 'bt_navigator')\n",
+        encoding="utf-8",
+    )
+
+    launch_file = Path(__file__).parents[1] / "launch" / "wandering_sim.launch.py"
+    spec = importlib.util.spec_from_file_location("wandering_sim_lyrical", launch_file)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.get_package_share_directory = lambda package: (
+        str(tmp_path / "nav2_bringup") if package == "nav2_bringup" else f"/share/{package}"
+    )
+
+    description = module.generate_launch_description()
+    event_actions = [
+        action.event_handler._OnActionEventBase__on_event.keywords["actions"]
+        for action in description.entities
+        if isinstance(action, RegisterEventHandler)
+    ]
+    _cloud_ready_actions, map_ready_actions = event_actions
+    opaque_actions = [action for action in map_ready_actions if isinstance(action, OpaqueFunction)]
+    assert len(opaque_actions) == 1
+
+    context = LaunchContext()
+    spawned = opaque_actions[0].execute(context)
+    assert len(spawned) == 1
+    manager = spawned[0]
+    assert isinstance(manager, Node)
+    assert manager.node_package == "nav2_lifecycle_manager"
+    assert manager.node_executable == "lifecycle_manager"
+    node_names = next(
+        evaluated["node_names"]
+        for param in manager._Node__parameters
+        if isinstance(param, dict)
+        and any(any(getattr(part, "text", None) == "node_names" for part in k) for k in param)
+        for evaluated in evaluate_parameters(context, [param])
+    )
+    assert list(node_names) == ["controller_server", "planner_server", "bt_navigator"]

@@ -405,7 +405,7 @@ inline void
 DeviceArray2D<T>::download(std::vector<T, A>& data, int& elem_step)
 {
   elem_step = cols();
-  data.resize(cols() * rows());
+  data.resize(static_cast<std::size_t>(cols()) * static_cast<std::size_t>(rows()));
   if (!data.empty())
     download(&data[0], colsBytes());
 }

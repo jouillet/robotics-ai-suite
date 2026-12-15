@@ -1,3 +1,17 @@
+ros-lyrical-pointcloud-groundfloor-segmentation (2.4-4) UNRELEASED; urgency=low
+
+  * Widen pixel count multiplication to std::size_t in Monitor::setResolution
+    and remove duplicate mDepthImage.resize call (CodeQL fix).
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Tue, 15 Dec 2026 15:05:00 -0700
+
+ros-lyrical-pointcloud-groundfloor-segmentation (2.4-3) UNRELEASED; urgency=low
+
+  * Depend on the PCL runtime library the node links against instead of libpcl-dev.
+  * Replace ament_target_dependencies and broad OpenCV linking with explicit target_link_libraries targets.
+
+ -- ECI Maintainer <eci.maintainer@intel.com>  Fri, 11 Dec 2026 10:00:00 +0100
+
 ros-lyrical-pointcloud-groundfloor-segmentation (2.4-2) UNRELEASED; urgency=low
 
   * Add Ubuntu 26.04 (Resolute) / ROS 2 Lyrical build and packaging support.

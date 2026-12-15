@@ -30,7 +30,7 @@ SPDX-License-Identifier: Apache-2.0
         <update_rate>15</update_rate>
         <visualize>false</visualize>
         <topic>/rgbd_camera</topic>
-        <gz_frame_id>rgbd_camera_link</gz_frame_id>
+        <gz_frame_id>camera_rgb_optical_frame</gz_frame_id>
         <camera>
           <optical_frame_id>camera_rgb_optical_frame</optical_frame_id>
           <horizontal_fov>1.047</horizontal_fov>
